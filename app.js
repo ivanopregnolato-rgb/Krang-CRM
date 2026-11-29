@@ -547,7 +547,7 @@ function privSignOpen(){const snap=privSnap(),cl={tipo:curTipo,nome:$('nome').va
   const unlock=()=>{if(!rc.disabled)return;rc.disabled=false;rl.style.opacity='';hint.textContent='';hint.hidden=true};
   inf.addEventListener('scroll',()=>{if(atEnd())unlock()});setTimeout(()=>{if(atEnd())unlock()},250);
   rc.onchange=()=>{const on=rc.checked;grp.style.opacity=on?'':'.45';grp.style.pointerEvents=on?'':'none';CONS.forEach(k=>{cb[k].disabled=!on});notify(on)};
-  openSignFor({title:'Consensi e firma',nome:(privSign&&privSign.nome)||signName(cl),text:'Il cliente conferma di aver ricevuto l’informativa privacy (versione '+infVer()+') e sceglie i consensi facoltativi.',pre:{el:box,bind:f=>{notify=f},get:()=>{const v={};CONS.forEach(k=>v[k]=cb[k].checked);return v}},hx:v=>privHx(v||privNow()),
+  openSignFor({title:'Consensi e firma',nome:signName(cl)||(privSign&&privSign.nome)||'',text:'Il cliente conferma di aver ricevuto l’informativa privacy (versione '+infVer()+') e sceglie i consensi facoltativi.',pre:{el:box,bind:f=>{notify=f},get:()=>{const v={};CONS.forEach(k=>v[k]=cb[k].checked);return v}},hx:v=>privHx(v||privNow()),
     done:(f,v)=>{f.inf=infVer();f.letta=true;f.cons=v;privSign=f;CONS.forEach(k=>{const c=$('c_'+k);if(c){c.checked=!!v[k];c.dispatchEvent(new Event('change',{bubbles:true}))}});
       $('p_later').checked=false;try{laterUi()}catch(e){}$('p_inf').checked=true;$('p_infmodo').value='Firmata';$('p_infdata').value=ymd();$('p_inf').dispatchEvent(new Event('change',{bubbles:true}));try{privUI();paintPrivSum()}catch(e){}paintPSign();const cl=saveClient(true);if(!cl){toast('Firma raccolta: completa i dati del cliente e salvalo per registrare consensi e firma.');return}openSheet(cl);try{setPane('priv')}catch(e){}try{resnap('sheet');setTimeout(()=>{try{resnap('sheet')}catch(e){}},200)}catch(e){}toast('Firma registrata: ora invia la copia al cliente.');setTimeout(()=>privCopyAsk(cl,snap),350)}})}
 ['change'].forEach(ev=>document.addEventListener(ev,e=>{if(e.target&&e.target.id&&/^c_(mk|profilazione|terzi)$/.test(e.target.id))try{paintPSign()}catch(x){}}));
@@ -8923,15 +8923,15 @@ function paintSign(){const w=$('qSign');if(!w)return;w.textContent='';const f=qW
   else{const b=h('button','btn lbl');b.type='button';b.style.width='100%';b.innerHTML=ICONS.edit+'Raccogli la firma del cliente';b.onclick=()=>openSign();w.append(b,h('div','hint','Il cliente firma con il dito sullo schermo: il preventivo risulta accettato e la firma compare nel PDF.'))}}
 {const _pd=paintDoc;paintDoc=function(){_pd.apply(this,arguments);try{paintSign()}catch(e){}}}
 function openSign(){const c=clients.find(x=>x.id===qO.clienteId),t=qTot(qW.righe);
-  openSignFor({title:'Firma del cliente',nome:(qW.firma&&qW.firma.nome)||signName(c),text:'Firmando, il cliente accetta il preventivo n. '+qW.num+' di '+e2(t.lordo)+' alle condizioni indicate.',hx:()=>signHx(qW),
+  openSignFor({title:'Firma del cliente',nome:signName(c)||(qW.firma&&qW.firma.nome)||'',text:'Firmando, il cliente accetta il preventivo n. '+qW.num+' di '+e2(t.lordo)+' alle condizioni indicate.',hx:()=>signHx(qW),
     done:f=>{qW.firma=f;qW.stato='accettato';paintStati();paintSign();if(saveQuote())toast('Firma salvata: preventivo accettato.')}})}
-const signName=c=>c?(c.tipo==='azienda'?[c.nome,c.cognome].filter(Boolean).join(' ')||c.azienda||'':fullName(c)):'';
+const signName=c=>{if(!c)return'';const p=[c.nome,c.cognome].map(x=>(x||'').trim()).filter(Boolean).join(' ');return c.tipo==='azienda'?(p||(c.azienda||'').trim()):(p||(c.azienda||'').trim())};
 /* finestra di firma, usata dal preventivo e dai consensi privacy. o: {title,text,nome,hx(),done(firma,extra),pre?:{el,get()}} — con pre la finestra ha prima un passaggio di scelte */
 function openSignFor(o){let M=$('mSign');if(M)M.remove();M=h('div','modal');M.id='mSign';M.style.cssText='z-index:30;padding:0;align-items:stretch;justify-content:stretch';
   const bx=h('div','box');bx.setAttribute('role','dialog');bx.setAttribute('aria-modal','true');bx.setAttribute('aria-labelledby','sgT');
   bx.style.cssText='width:100%;max-width:none;height:100%;max-height:none;margin:0;border-radius:0;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;overflow:hidden;padding:calc(14px + env(safe-area-inset-top,0px)) 16px calc(14px + env(safe-area-inset-bottom,0px))';
   const tt=h('h3','',o.title);tt.id='sgT';tt.style.margin='0';
-  const nm=h('div','f'),nl=h('label','','Nome del firmatario'),ni=h('input');ni.id='sg_n';ni.maxLength=80;ni.setAttribute('data-ns','');ni.autocomplete='off';ni.value=o.nome||'';nl.htmlFor='sg_n';nm.append(nl,ni);nm.style.margin='0';
+  const nm=h('div','f'),nl=h('label','','Nome del firmatario'),ni=h('input');ni.id='sg_n';ni.maxLength=80;ni.setAttribute('data-ns','');ni.autocomplete='off';ni.value=o.nome||'';if(o.nome){ni.readOnly=true;ni.tabIndex=-1;ni.style.opacity='.8'}nl.htmlFor='sg_n';nm.append(nl,ni);nm.style.margin='0';
   const tx=h('p','hint',o.text);tx.style.margin='0';
   const cv=h('canvas');cv.setAttribute('aria-label','Area di firma');cv.style.cssText='flex:none;margin:auto;width:min(100%,calc(55vh*2.5));aspect-ratio:5/2;background:#fff;border:1.5px dashed var(--out);border-radius:14px;touch-action:none;display:block;cursor:crosshair';
   const ln=h('div','hint','Firma qui sopra con il dito o con il mouse. Se serve più spazio, ruota il telefono.');ln.style.margin='0';
@@ -8952,7 +8952,7 @@ function openSignFor(o){let M=$('mSign');if(M)M.remove();M=h('div','modal');M.id
   fit();let ro=null;try{ro=new ResizeObserver(fit);ro.observe(cv)}catch(e){addEventListener('resize',fit)}addEventListener('orientationchange',()=>setTimeout(fit,250));
   new MutationObserver(()=>{if(!M.isConnected){removeEventListener('resize',fit);if(ro)ro.disconnect()}}).observe(document.body,{childList:true});
   const pt=e=>{let r=cv.getBoundingClientRect();if(Math.abs(cv.width-Math.round(r.width*dpr))>1||Math.abs(cv.height-Math.round(r.height*dpr))>1){fit();r=cv.getBoundingClientRect()}return [Math.round((e.clientX-r.left)/sc*2)/2,Math.round((e.clientY-r.top)/sc*2)/2]};
-  const len=()=>S_.reduce((n,st)=>n+st.length,0);const upd=()=>{ok.disabled=len()<12};
+  const len=()=>S_.reduce((n,st)=>n+st.length,0);const upd=()=>{ok.disabled=len()<12||!ni.value.trim()};ni.addEventListener('input',()=>upd());
   cv.onpointerdown=e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(x){}cur=[pt(e)];S_.push(cur);ink()};
   cv.onpointermove=e=>{if(!cur)return;e.preventDefault();const p=pt(e),l=cur[cur.length-1];if(Math.hypot(p[0]-l[0],p[1]-l[1])<1.2)return;cur.push(p);ink()};
   const up=()=>{cur=null;upd()};cv.onpointerup=up;cv.onpointercancel=up;
@@ -10618,7 +10618,7 @@ function openHelp(){const M=$('mWel'),B=$('wBody');B.textContent='';M.hidden=fal
   const x=h('button','btn lbl');x.type='button';x.innerHTML=ICONS.x+'<span>Chiudi</span>';x.onclick=()=>{M.hidden=true};B.append(x)}
 function openAsk(){if(!WF.askSeen){WF.askSeen=true;saveS();try{paintWel()}catch(e){}}if(window.ASK){ASK.open();return}const s=document.createElement('script');s.src='assistente.js?v=1.35.0';s.onload=()=>ASK.open();s.onerror=()=>toast('Assistente non disponibile senza connessione. Riprova.');document.head.append(s)}
 /* configurazione guidata a schermo intero (setup.js, caricato su richiesta) */
-function openCfg(at){const go=()=>CFG.open(at);if(window.CFG){go();return}const s=document.createElement('script');s.src='setup.js?v=1.75.12';s.onload=go;s.onerror=()=>{toast('Configurazione guidata non disponibile senza connessione. Riprova.');openWel()};document.head.append(s)}
+function openCfg(at){const go=()=>CFG.open(at);if(window.CFG){go();return}const s=document.createElement('script');s.src='setup.js?v=1.75.13';s.onload=go;s.onerror=()=>{toast('Configurazione guidata non disponibile senza connessione. Riprova.');openWel()};document.head.append(s)}
 function closeWel(){$('mWel').hidden=true;try{paintWel()}catch(e){}}
 $('mWel').addEventListener('click',e=>{if(e.target===$('mWel'))closeWel()});
 function openWel(view){const M=$('mWel'),B=$('wBody');B.textContent='';M.hidden=false;
@@ -11120,6 +11120,7 @@ window.RELEASES=[{major:1,titolo:'Versione 1',intro:'Dalla prima pubblicazione (
 ['1.75.4','L’informativa privacy ha lo stesso testo per email e WhatsApp (completa, con consensi e firma). Anche la copia dei consensi firmati si invia da un solo tasto che chiede se usare email o WhatsApp, con lo stesso testo per i due canali.'],
 ['1.75.5','Consensi e firma: la raccolta si conclude con l’invio della copia al cliente (email, WhatsApp o PDF consegnato). Al posto di «Più tardi» c’è «Annulla», che rimette tutto com’era prima. Una firma raccolta non si può più rimuovere: si può solo rifarla.'],
 ['1.75.6','Invio della copia ai clienti e dell’informativa: l’invio si considera concluso solo quando lo confermi. Email: tocchi «Segna come inviata»; WhatsApp e PDF: rispondi alla domanda «Hai inviato…?» che compare dopo. In una raccolta consensi e firma, Annulla (anche dalla bozza email, con conferma) rimette tutto com’era.'],
+['1.75.13','Raccolta consensi e firma: il nome del firmatario è quello della scheda cliente e non si può modificare (si compila solo se la scheda non ha un nome), e non compare più «Senza nome» dopo Annulla e Rifai.'],
 ['1.75.12','Etichette più chiare: «Analytics» diventa «Statistiche», l’assistente indica «Altro → …» al posto di «Menu → …», e nell’opportunità i tasti per aggiungere prodotti e allegati hanno un testo («Dal catalogo», «Riga libera», «Aggiungi allegato»).'],
 ['1.75.11','Numeri più affidabili: le opportunità vinte o perse senza data di chiusura ora ne ricevono una (e compaiono nelle «Vinte» di Home), e quando un preventivo sposta l’opportunità in una fase successiva la probabilità non scende più. Configurazione guidata: sotto «Avanti» spento compare cosa manca, e il riepilogo non dice più «completata» se restano passi. Testi della copia al cliente più chiari sul fatto che la raccolta è provvisoria finché non confermi l’invio. Finestra email: i tasti (Apri posta, Copia, Segna come inviata, Annulla) restano sempre visibili in fondo.'],
 ['1.75.10','Email: «Apri posta» torna ad essere sempre il primo tasto, arancione e a tutta larghezza; quando si possono allegare file, accanto a «Copia» c’è «Condividi».'],
