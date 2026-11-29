@@ -12079,19 +12079,19 @@ window.paintSub=function(){const e=$('pSub');if(!e)return;let t='';try{
 function regWho(u){u=(u||'').trim();if(!u)return 'Utente non indicato';let me='';try{me=SB.email()||''}catch(e){}
   const T=(typeof TEAMC!=='undefined'&&TEAMC)||[];const m=T.find(x=>x.email&&x.email.toLowerCase()===u.toLowerCase());if(m)return m.name||m.email;
   if(me&&u.toLowerCase()===me.toLowerCase()){let col=false;try{col=SB.e2e.isCollab()}catch(e){}return col?'Tu':ownerName()}return u}
-function regEvents(){const ev=[],add=(t,who,kind,txt,name,open,det)=>{const ms=t instanceof Date?+t:new Date(t).getTime();if(!ms||isNaN(ms))return;ev.push({t:ms,who:regWho(who),kind,txt,name,open,det})};const since=alog.length?Math.min(...alog.map(e=>e.t)):Infinity;
+function regEvents(){const ev=[],add=(t,who,kind,txt,name,open,det)=>{const ms=t instanceof Date?+t:new Date(t).getTime();if(!ms||isNaN(ms))return;ev.push({t:ms,q:ev.length,who:regWho(who),kind,txt,name,open,det})};const since=alog.length?Math.min(...alog.map(e=>e.t)):Infinity;
   const pn=id=>{const p=prods.find(x=>String(x.id)===String(id));return p?p.nome:'prodotto'};
   [[clients,'cl','Cliente',c=>fullName(c),c=>()=>{setTab('clienti');openSheet(c)}],[leads,'ld','Lead',l=>lName(l),l=>()=>{setTab('lead');openLead(l)}],[opps,'op','Opportunità',o=>o.titolo,o=>()=>{setTab('opp');openOpp(o)}],[prods,'pr','Prodotto',p=>p.nome,p=>()=>{setTab('prod');openProd&&openProd(p)}],[(typeof tasks!=='undefined'?tasks:[]),'tk','Task',t=>t.titolo,t=>()=>{try{tkOpen(t)}catch(e){}}]].forEach(([arr,k,lab,nm,op])=>arr.forEach(r=>{if(!r)return;const n=nm(r)||'(senza nome)',o=op(r);
     if(r.cre&&new Date(r.cre).getTime()<since)add(r.cre,r.creU,k,lab+' creato',n,o);
-    if(r.mod&&new Date(r.mod).getTime()<since&&(!r.cre||new Date(r.mod)-new Date(r.cre)>60000))add(r.mod,r.modU,k,lab+' aggiornato',n,o)}));
+    if(r.mod&&new Date(r.mod).getTime()<since-6e4&&(!r.cre||new Date(r.mod)-new Date(r.cre)>60000))add(r.mod,r.modU,k,lab+' aggiornato',n,o)}));
   {const LB={cl:'Cliente',ld:'Lead',op:'Opportunità',pr:'Prodotto',tk:'Task',mv:'Movimento'},AR={cl:[clients,'cl'],ld:[leads,'ld'],op:[opps,'op'],pr:[prods,'pr'],tk:(typeof tasks!=='undefined'?[tasks,'tk']:[[],'tk']),mv:[movs,'mv']};
    alog.forEach((e,ix)=>{if(!e||!e.t)return;const L=LB[e.k]||'Elemento';if(e.a==='bulk'){add(e.t,e.u,e.k,'Operazione su '+((e.c&&e.c[0]&&e.c[0][0])||'più')+' elementi (importazione, unione o ripristino)',L,null);return}
     const rec=e.a==='del'?null:(AR[e.k]?AR[e.k][0].find(x=>String(x.id)===String(e.r)):null);let op=null;if(rec){op=({cl:()=>{setTab('clienti');openSheet(rec)},ld:()=>{setTab('lead');openLead(rec)},op:()=>{setTab('opp');openOpp(rec)},pr:()=>{setTab('prod');openProd(rec)},tk:()=>{try{tkOpen(rec)}catch(x){}}})[e.k]||null}
     const det=e.a==='mod'&&e.c?e.c.slice(0,4).map(x=>x.length>1?x[0]+': '+x[1]+' → '+x[2]:x[0]+' modificato').join('\n')+(e.c.length>4?'\n+ altre '+(e.c.length-4)+' modifiche':''):'';
-    add(e.t+ix/1000,e.u,e.k,L+({new:' creato',mod:' modificato',del:' eliminato'}[e.a]||''),e.n||'(senza nome)',op,det)})}
+    add(e.t,e.u,e.k,L+({new:' creato',mod:' modificato',del:' eliminato'}[e.a]||''),e.n||'(senza nome)',op,det)})}
   movs.forEach(m=>{if(m.cre||m.data)add(m.cre||m.data,m.creU,'mv',({carico:'Carico',scarico:'Scarico',rettifica:'Rettifica'}[m.tipo]||'Movimento')+' di magazzino: '+m.qta,pn(m.prodId),()=>{setTab('prod')})});
   clients.forEach(c=>((c.privacy&&c.privacy.log)||[]).forEach(l=>{if(l&&l.d)add(l.d.length===16?l.d+':00':l.d,l.op,'pv','Privacy: '+(l.t||''),fullName(c),()=>{setTab('clienti');openSheet(c)})}));
-  return ev.sort((a,b)=>b.t-a.t)}
+  return ev.sort((a,b)=>b.t-a.t||b.q-a.q)}
 function openReg(){const {sh,w}=tkShell('regSh','Registro attività');const E=regEvents();
   const KL=[['','Tutto'],['cl','Clienti'],['ld','Lead'],['op','Opportunità'],['tk','Task'],['pr','Prodotti'],['mv','Magazzino'],['pv','Privacy']],PR=[['7','7 giorni'],['30','30 giorni'],['','Sempre']];
   const st={k:'',who:'',p:'30',lim:60};const intro=h('div','hint','Chi ha creato, modificato o eliminato schede, movimenti di magazzino e invii privacy, con i campi cambiati. Il diario parte da questa versione: prima di allora c’è solo l’ultima modifica di ogni scheda.');intro.style.margin='0 0 10px';
