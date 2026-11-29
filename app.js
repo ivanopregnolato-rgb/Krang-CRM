@@ -12082,7 +12082,7 @@ function regWho(u){u=(u||'').trim();if(!u)return 'Utente non indicato';let me=''
 function regEvents(){const ev=[],add=(t,who,kind,txt,name,open,det)=>{const ms=t instanceof Date?+t:new Date(t).getTime();if(!ms||isNaN(ms))return;ev.push({t:ms,q:ev.length,who:regWho(who),kind,txt,name,open,det})};const since=alog.length?Math.min(...alog.map(e=>e.t)):Infinity;
   const pn=id=>{const p=prods.find(x=>String(x.id)===String(id));return p?p.nome:'prodotto'};
   [[clients,'cl','Cliente',c=>fullName(c),c=>()=>{setTab('clienti');openSheet(c)}],[leads,'ld','Lead',l=>lName(l),l=>()=>{setTab('lead');openLead(l)}],[opps,'op','Opportunità',o=>o.titolo,o=>()=>{setTab('opp');openOpp(o)}],[prods,'pr','Prodotto',p=>p.nome,p=>()=>{setTab('prod');openProd&&openProd(p)}],[(typeof tasks!=='undefined'?tasks:[]),'tk','Task',t=>t.titolo,t=>()=>{try{tkOpen(t)}catch(e){}}]].forEach(([arr,k,lab,nm,op])=>arr.forEach(r=>{if(!r)return;const n=nm(r)||'(senza nome)',o=op(r);
-    if(r.cre&&new Date(r.cre).getTime()<since)add(r.cre,r.creU,k,lab+' creato',n,o);
+    if(r.cre&&new Date(r.cre).getTime()<since-6e4)add(r.cre,r.creU,k,lab+' creato',n,o);
     if(r.mod&&new Date(r.mod).getTime()<since-6e4&&(!r.cre||new Date(r.mod)-new Date(r.cre)>60000))add(r.mod,r.modU,k,lab+' aggiornato',n,o)}));
   {const LB={cl:'Cliente',ld:'Lead',op:'Opportunità',pr:'Prodotto',tk:'Task',mv:'Movimento'},AR={cl:[clients,'cl'],ld:[leads,'ld'],op:[opps,'op'],pr:[prods,'pr'],tk:(typeof tasks!=='undefined'?[tasks,'tk']:[[],'tk']),mv:[movs,'mv']};
    alog.forEach((e,ix)=>{if(!e||!e.t)return;const L=LB[e.k]||'Elemento';if(e.a==='bulk'){add(e.t,e.u,e.k,'Operazione su '+((e.c&&e.c[0]&&e.c[0][0])||'più')+' elementi (importazione, unione o ripristino)',L,null);return}
