@@ -1,0 +1,9 @@
+.pdoc{background:var(--card);border:1px solid var(--out);border-radius:14px;padding:16px;margin:12px 0}
+.pdoc h2{margin:0 0 2px;font-size:20px}.pdoc .m{color:var(--mut);font-size:14px}.pdoc p{margin:10px 0;white-space:pre-wrap}
+.pdoc img{display:block;max-height:48px;max-width:150px;margin:0 0 8px;object-fit:contain}
+.pln{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--out)}
+.pln small{display:block;color:var(--mut)}.pln em{font-style:normal;font-weight:600;white-space:nowrap}
+.ptt{display:flex;justify-content:space-between;padding:3px 0}.ptt.g{font-weight:700;font-size:18px;border-top:2px solid var(--ink);margin-top:6px;padding-top:8px}
+#cv{display:block;width:100%;aspect-ratio:5/2;background:#fff;border:1.5px dashed var(--out);border-radius:14px;touch-action:none;cursor:crosshair;margin:8px 0}
+.f{margin:12px 0}.f label{display:block;font-weight:600;margin-bottom:4px}.f input,.f textarea{width:100%;padding:12px;border:1px solid var(--out);border-radius:12px;background:var(--card);color:var(--ink);font:inherit}
+.two{display:flex;gap:8px;margin:8px 0}.two button{flex:1;padding:11px;border-radius:12px;border:1px solid var(--out);background:var(--card);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
