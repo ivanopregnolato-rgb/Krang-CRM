@@ -147,10 +147,11 @@ $('cAdd').onclick=()=>openSheet(null);$('lAdd').onclick=()=>openLead(null);$('oA
 $('addBtn').onclick=()=>tab==='opp'?openOpp(null):tab==='prod'?(window.pSec==='lst'?openLst(null):openProd(null)):tab==='lead'?openLead(null):openSheet(null);
 $('save').onclick=()=>saveClient();
 const isSelfC=c=>c===editing||c===newRef||!!(c&&c.id&&((editing&&editing.id===c.id)||(newRef&&newRef.id===c.id)));
-let newRef=null;/* anagrafica appena creata da questo foglio: va esclusa dai controlli di unicità e aggiornata, non duplicata */
+let dupOk=false;let newRef=null;/* anagrafica appena creata da questo foglio: va esclusa dai controlli di unicità e aggiornata, non duplicata */
 function saveClient(viaSend){
   const d={};FIELDS.forEach(f=>d[f]=$(f).value.trim());d.indirizzo=addrC(d.indirizzo);if(curTipo!=='azienda')d.pec='';d.foto=curFoto;d.tipo=curTipo;d.fav=curFav;if(!validate(d)){setPane('dati');const el=$('sheet').querySelector('.bad');if(el)el.scrollIntoView({block:'center'});return null}
   if(!viaSend&&!editing&&$('p_fonte').value==='interessato'&&!$('p_inf').checked&&!$('p_later').checked){setPane('priv');setErr('p_later','Conferma di aver fornito l’informativa privacy (in Dettagli e modifica manuale) oppure scegli «Invierò l’informativa più tardi».');try{$('p_laterW').scrollIntoView({block:'center'})}catch(e){}return null}
+  if(!viaSend&&!editing&&!newRef&&!dupOk){try{const sim=dpFor(d);if(sim.length){const {x,w}=sim[0];askConfirm('Esiste già «'+fullName(x)+'» ('+(x.telefono||x.email||x.citta||'altri dati')+'): '+w.join(', ')+' (probabilità '+w.p+'%).'+(sim.length>1?' Altri possibili duplicati: '+(sim.length-1)+'.':'')+' Vuoi salvare comunque come nuova scheda? Con Annulla torni a controllare.','check','Salva comunque',()=>{dupOk=true;try{saveClient()}finally{dupOk=false}});return null}}catch(e){}}
   d.privacy=collectPriv(editing&&editing.privacy,!editing);d.agg=new Date().toISOString();if(!$('cAssW').hidden)d.ass=$('cAss').value;
   if(!['nome','cognome','azienda','telefono','email'].some(f=>d[f])){showMsg('Inserisci almeno un dato.');return null}
   if(editing&&!clients.includes(editing)){const lv=clients.find(x=>x.id===editing.id);if(lv)editing=lv}if(newRef&&!clients.includes(newRef)){const lv=clients.find(x=>x.id===newRef.id);newRef=lv||null}
@@ -10646,7 +10647,7 @@ function openHelp(){const M=$('mWel'),B=$('wBody');B.textContent='';M.hidden=fal
   const x=h('button','btn lbl');x.type='button';x.innerHTML=ICONS.x+'<span>Chiudi</span>';x.onclick=()=>{M.hidden=true};B.append(x)}
 function openAsk(){if(!WF.askSeen){WF.askSeen=true;saveS();try{paintWel()}catch(e){}}if(window.ASK){ASK.open();return}const s=document.createElement('script');s.src='assistente.js?v=1.35.0';s.onload=()=>ASK.open();s.onerror=()=>toast('Assistente non disponibile senza connessione. Riprova.');document.head.append(s)}
 /* configurazione guidata a schermo intero (setup.js, caricato su richiesta) */
-function openCfg(at){const go=()=>CFG.open(at);if(window.CFG){go();return}const s=document.createElement('script');s.src='setup.js?v=1.77.0';s.onload=go;s.onerror=()=>{toast('Configurazione guidata non disponibile senza connessione. Riprova.');openWel()};document.head.append(s)}
+function openCfg(at){const go=()=>CFG.open(at);if(window.CFG){go();return}const s=document.createElement('script');s.src='setup.js?v=1.78.0';s.onload=go;s.onerror=()=>{toast('Configurazione guidata non disponibile senza connessione. Riprova.');openWel()};document.head.append(s)}
 function closeWel(){$('mWel').hidden=true;try{paintWel()}catch(e){}}
 $('mWel').addEventListener('click',e=>{if(e.target===$('mWel'))closeWel()});
 function openWel(view){const M=$('mWel'),B=$('wBody');B.textContent='';M.hidden=false;
@@ -11148,6 +11149,7 @@ window.RELEASES=[{major:1,titolo:'Versione 1',intro:'Dalla prima pubblicazione (
 ['1.75.4','L’informativa privacy ha lo stesso testo per email e WhatsApp (completa, con consensi e firma). Anche la copia dei consensi firmati si invia da un solo tasto che chiede se usare email o WhatsApp, con lo stesso testo per i due canali.'],
 ['1.75.5','Consensi e firma: la raccolta si conclude con l’invio della copia al cliente (email, WhatsApp o PDF consegnato). Al posto di «Più tardi» c’è «Annulla», che rimette tutto com’era prima. Una firma raccolta non si può più rimuovere: si può solo rifarla.'],
 ['1.75.6','Invio della copia ai clienti e dell’informativa: l’invio si considera concluso solo quando lo confermi. Email: tocchi «Segna come inviata»; WhatsApp e PDF: rispondi alla domanda «Hai inviato…?» che compare dopo. In una raccolta consensi e firma, Annulla (anche dalla bozza email, con conferma) rimette tutto com’era.'],
+['1.78.0','Duplicati: quando crei una nuova scheda cliente e ne esiste già una simile (stesso cognome e nome scritto in modo diverso, azienda simile, partita IVA uguale…), l’app lo segnala prima di salvare e ti lascia scegliere se salvare comunque. Nella conferma di unione, se le due schede hanno lo stesso nome, compare un dato (telefono, email…) per distinguerle.'],
 ['1.77.0','Nuovo «Registro attività» (in Altro): il diario di ogni creazione, modifica (con i campi cambiati, vecchio e nuovo valore) ed eliminazione di clienti, lead, opportunità, prodotti, task e magazzino, con chi e quando, più gli invii privacy. Filtri per persona, tipo e periodo; il diario si sincronizza tra i dispositivi (un collaboratore con visibilità «solo i suoi» vede solo le proprie azioni).'],
 ['1.76.0','Assegnazione ai collaboratori più visibile: nelle liste Clienti, Lead e Opportunità c’è un filtro «Assegnati a» (con collaboratori) e sulle righe compare chi se ne occupa. Anche le opportunità hanno il campo «Assegnato a» (di base quello del cliente).'],
 ['1.75.13','Raccolta consensi e firma: il nome del firmatario è quello della scheda cliente e non si può modificare (si compila solo se la scheda non ha un nome), e dopo Annulla e Rifai resta sempre il nome del cliente (mai «Senza nome»).'],
@@ -11600,7 +11602,7 @@ const dpK=s=>dpN(s).replace(/ /g,'');
 function dpSur(a,b){a=dpK(a);b=dpK(b);if(!a||!b)return 0;if(a===b)return 1;const r=dpRat(a,b);return r>=.8?r:0}
 const DP_NICK=[['max','massimo','massimiliano','massi'],['gianni','giovanni','gianfranco'],['beppe','peppe','giuseppe','giuseppina'],['gigi','luigi','luigia'],['checco','francesco','franco','cesco','francesca'],['fede','federico','federica'],['ale','alessandro','alessandra','sandro','sandra'],['nico','nicola','niccolo'],['toni','tony','antonio','antonella'],['ste','stefano','stefania'],['vale','valerio','valeria','valentino','valentina'],['mimmo','domenico'],['salvo','salvatore'],['cate','caterina','katia'],['andre','andrea'],['lollo','lorenzo'],['dani','daniele','daniela','danilo'],['simo','simone','simona'],['chiara','chia'],['lele','emanuele','emanuela','manuel'],['robi','roberto','roberta'],['umbi','umberto'],['pippo','filippo','giuseppe'],['gabri','gabriele','gabriella'],['marco','marcello']];
 function dpGiv(a,b){a=dpK(a);b=dpK(b);if(!a||!b)return 0;if(a===b)return 1;if(DP_NICK.some(g=>g.includes(a)&&g.includes(b)))return .85;const sh=a.length<b.length?a:b,lo=a.length<b.length?b:a;
-  if(sh.length>=3&&lo.startsWith(sh))return .88;if(sh.length===1&&lo[0]===sh)return .5;const r=dpRat(a,b);return r>=.78?r:0}
+  if(sh.length>=3&&lo.startsWith(sh))return .88;if(sh.length===1&&lo[0]===sh)return .5;const r=dpRat(a,b);return r>=.75?r:0}
 function dpWords(s){return new Set(dpN(s).split(' ').filter(t=>t.length>1&&!/^(via|viale|v|vle|corso|c so|piazza|p za|largo|strada|str|n|snc)$/.test(t)))}
 function dpAdr(a,b){const x=dpWords(a),y=dpWords(b);if(!x.size||!y.size)return null;let i=0;x.forEach(t=>{if(y.has(t))i++});return i/(x.size+y.size-i)}
 const dpDom=u=>dpN(String(u||'').replace(/^https?:\/\//i,'').replace(/^www\./i,'').split('/')[0]).replace(/ /g,'');
@@ -11628,6 +11630,7 @@ function dpScore(a,b){
   if(both(a.nascita,b.nascita)){const sm=a.nascita===b.nascita;add(10,sm?1:0);if(sm)why.push('la stessa data di nascita')}
   const p=Math.min(97,Math.round(100*sum/(tot+20)));if(p<55)return null;why.p=p;return why}
 function dpWhy(a,b){return dpScore(a,b)}
+function dpHint(a,b){return fullName(a)===fullName(b)?(a.telefono||a.email||a.citta||a.indirizzo||('creata il '+(a.cre?fmtDT(a.cre).split(',')[0]:'—'))):''}
 function dpFind(){
   const ig=new Set((S.dupIgnore||[]));const out=[];const L=clients.filter(c=>!c.demo),B=new Map();
   const keys=c=>{const k=new Set(),add=(t,v)=>{if(v&&v.length>=3){k.add(t+v.slice(0,3));k.add(t+v.slice(-3))}};add('s',dpK(c.cognome));add('s',dpK(c.nome));add('a',dpCo(c.azienda).replace(/ /g,''));const v=dpV(c);if(v)k.add('v'+v);return k};
@@ -11666,7 +11669,7 @@ function dpPaintCmp(){
     [['a',a,'Scheda principale'],['b',b,'Altra scheda']].forEach(([k,v,cap])=>{const sel=(pick[f]||'a')===k;const bt=h('button','btn lbl'+(sel?' p':''));bt.type='button';bt.style.cssText='height:auto;min-height:48px;padding:10px 14px;white-space:normal;overflow-wrap:anywhere;word-break:break-word;text-align:left;justify-content:flex-start;align-items:flex-start;flex-direction:column;gap:2px;line-height:1.3';
       const t=h('span','',(sel?'✓\u00A0':'')+v);t.style.cssText='display:block;font-weight:600';const c=h('span','',cap);c.style.cssText='display:block;font-size:12px;font-weight:400;opacity:.75';bt.append(t,c);bt.onclick=()=>{pick[f]=k;dpPaintCmp()};row.append(bt)});w.append(row);C.append(w)});
   const no=oppsOf(drop.id).length;C.append(h('div','hint','Vengono spostate '+no+(no===1?' opportunità':' opportunità')+' (con acquisti e preventivi) e '+((drop.wa||[]).length+(drop.calls||[]).length)+' tra messaggi e chiamate.'));
-  const go=h('button','btn p lbl','Unisci anagrafiche');go.type='button';go.onclick=()=>askConfirm('Unire «'+fullName(drop)+'» in «'+fullName(keep)+'»?','check','Unisci',()=>dpMerge(keep,drop,pick));
+  const go=h('button','btn p lbl','Unisci anagrafiche');go.type='button';go.onclick=()=>askConfirm('Unire «'+fullName(drop)+'»'+(dpHint(drop,keep)?' ('+dpHint(drop,keep)+')':'')+' in «'+fullName(keep)+'»'+(dpHint(keep,drop)?' ('+dpHint(keep,drop)+')':'')+'?','check','Unisci',()=>dpMerge(keep,drop,pick));
   const bk=h('button','btn lbl','Indietro');bk.type='button';bk.onclick=()=>{dpCur=null;dpPaint()};C.append(go,bk)}
 const dpClone=o=>JSON.parse(JSON.stringify(o));
 function dpPriv(k,d){
