@@ -633,12 +633,27 @@ const fmtDT=s=>{const d=new Date(s);return isNaN(d)?'':DTF.format(d)};
 const whoU=()=>{let u='';try{u=SB.email()||''}catch(e){}return u||'Questo dispositivo'};
 function stampNew(r){if(r&&!r.cre){r.cre=new Date().toISOString();r.creU=whoU();try{if(SB.e2e.isCollab()&&!r.ass)r.ass=SB.uid()}catch(e){}}return r}
 /* ultimo aggiornamento: mod (ISO) e modU; si aggiorna al salvataggio se il contenuto del record è cambiato */
+/* Diario delle modifiche: ogni creazione, modifica (con campi e valori) ed eliminazione viene registrata con chi e quando; si sincronizza con gli altri dispositivi come una raccolta a parte */
+const AKEY='crm-alog-v1',ALMAX=2500,ALDAYS=400;let alog=[];try{alog=JSON.parse(localStorage.getItem(AKEY)||'[]')}catch(e){alog=[]}
+const NM={},ALK={c:'cl',o:'op',p:'pr',l:'ld',m:'mv',t:'tk'},ALSKIP=new Set(['foto','allegati','privacy','firma','sign','sig','token','tok','richieste','fh','storia','pdf','_lite','ass_n']);
+const ALL={nome:'Nome',cognome:'Cognome',azienda:'Azienda',email:'Email',tel:'Telefono',cell:'Cellulare',stato:'Stato',note:'Note',ass:'Assegnato a',ato:'Assegnato a',fase:'Fase',valore:'Valore',prob:'Probabilità',titolo:'Titolo',fonte:'Fonte',prezzo:'Prezzo',um:'Unità',iva:'IVA',indirizzo:'Indirizzo',citta:'Città',cap:'CAP',piva:'Partita IVA',cf:'Codice fiscale',tipo:'Tipo',fav:'Preferito',scad:'Scadenza',data:'Data',chiusa:'Chiusura',sku:'Codice',giacenza:'Giacenza',minimo:'Scorta minima',descr:'Descrizione',cat:'Categoria',prodotti:'Righe',tags:'Etichette',clienteId:'Cliente'};
+const alName=(k,r)=>{try{return k==='c'?fullName(r):k==='l'?lName(r):k==='o'||k==='t'?(r.titolo||''):k==='p'?(r.nome||''):k==='m'?'Movimento di magazzino':''}catch(e){return ''}};
+const alVal=v=>v==null||v===''?'—':typeof v==='object'?'':String(v).replace(/\s+/g,' ').slice(0,60);
+function alDiff(oldS,r){let o={};try{o=JSON.parse(oldS)}catch(e){return []}const ch=[];const ks=new Set([...Object.keys(o),...Object.keys(r)]);
+  for(const x of ks){if(MODX.has(x)||ALSKIP.has(x))continue;const a=o[x],b=r[x];if(JSON.stringify(a)===JSON.stringify(b))continue;
+    const L=ALL[x]||x;if((a&&typeof a==='object')||(b&&typeof b==='object'))ch.push([L]);else ch.push([L,alVal(a),alVal(b)]);if(ch.length>=10)break}return ch}
+function alSave(){const lim=Date.now()-ALDAYS*864e5;alog=alog.filter(e=>e&&e.t>=lim);if(alog.length>ALMAX)alog=alog.slice(-ALMAX);try{localStorage.setItem(AKEY,JSON.stringify(alog))}catch(e){}try{cloudPush('al')}catch(e){}}
+function alAdd(list){if(!list.length)return;const u=whoU();let by='';try{by=SB.uid()||''}catch(e){}const t=Date.now();
+  if(list.length>30){const e0=list[0];alog.push({id:'a'+t.toString(36)+Math.random().toString(36).slice(2,6),t,u,by,k:e0.k,a:'bulk',n:'',c:[[String(list.length)]]})}
+  else list.forEach((e,i)=>alog.push(Object.assign({id:'a'+(t+i).toString(36)+Math.random().toString(36).slice(2,6),t:t+i,u,by},e)));alSave()}
 const MODS={},MODX=new Set(['cre','creU','mod','modU','waSeen']);
 const modSig=r=>JSON.stringify(r,(k,v)=>MODX.has(k)?undefined:v);
-function stampMods(a,k){let ap=false;try{ap=CLOUD.applying}catch(e){}let now='',u='';
-  a.forEach(r=>{if(!r||r.id==null)return;const key=k+r.id,sg=modSig(r);
-    if(MODS[key]===undefined||ap){MODS[key]=sg;return}
-    if(MODS[key]!==sg){MODS[key]=sg;if(!now){now=new Date().toISOString();u=whoU()}r.mod=now;r.modU=u}})}
+function stampMods(a,k){let ap=false;try{ap=CLOUD.applying}catch(e){}let now='',u='';const evs=[],ids=new Set();
+  a.forEach(r=>{if(!r||r.id==null)return;const key=k+r.id,sg=modSig(r);ids.add(key);const nm=alName(k,r);if(nm)NM[key]=nm;
+    if(MODS[key]===undefined||ap){if(MODS[key]===undefined&&!ap&&r.cre&&Date.now()-new Date(r.cre).getTime()<12e4)evs.push({k:ALK[k],r:String(r.id),n:nm,a:'new'});MODS[key]=sg;return}
+    if(MODS[key]!==sg){const c=alDiff(MODS[key],r);MODS[key]=sg;if(!now){now=new Date().toISOString();u=whoU()}r.mod=now;r.modU=u;if(c.length)evs.push({k:ALK[k],r:String(r.id),n:nm,a:'mod',c})}});
+  if(!ap){let sc=false;try{sc=SC.on()}catch(e){}if(!sc)Object.keys(MODS).forEach(key=>{if(key[0]===k&&!ids.has(key)){if(NM[key]!==undefined||MODS[key])evs.push({k:ALK[k],r:key.slice(1),n:NM[key]||'',a:'del'});delete MODS[key];delete NM[key]}})}
+  try{alAdd(evs)}catch(e){}}
 function baselineMods(){[[clients,'c'],[opps,'o'],[prods,'p'],[leads,'l'],[movs,'m'],[(typeof tasks!=='undefined'?tasks:[]),'t']].forEach(([a,k])=>a.forEach(r=>{if(r&&r.id!=null)MODS[k+r.id]=modSig(r)}))}
 function creOf(r,kind){if(!r)return 0;if(r.cre){const t=new Date(r.cre).getTime();if(!isNaN(t))return t}
   let t=NaN;if(kind==='lead')t=+r.creato||+r.data;else if(kind==='opp')t=r.creata?new Date(r.creata+'T12:00:00').getTime():NaN;
@@ -9780,12 +9795,14 @@ const CKEY='crm-cloud-v1';
 const CLOUD={on:false,db:null,uid:'',canW:false,canA:false,subs:[],t:{},busy:{},sync:{},applying:false,last:0,err:'',first:{},lite:0,started:false,timer:0,n:{}};
 try{CLOUD.on=!!JSON.parse(localStorage.getItem(CKEY)||'{}').on}catch(e){}
 const hs=str=>{let h=5381;for(let i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))|0;return String(h)+':'+str.length};
+const MK={cl:'c',op:'o',pr:'p',mv:'m',ld:'l',tk:'t'};
 const CSPEC={
  cl:{col:'clienti',arr:()=>clients,set:v=>{clients=v},save:()=>{try{localStorage.setItem(KEY,JSON.stringify(clients))}catch(e){}},heavy:{foto:''},after:()=>{try{if(mkMig())pubRefresh()}catch(e){}try{render()}catch(e){}}},
  op:{col:'opportunita',arr:()=>opps,set:v=>{opps=v},save:()=>{try{localStorage.setItem(OKEY,JSON.stringify(opps))}catch(e){}},heavy:{allegati:[]},after:()=>{try{renderO()}catch(e){}}},
  pr:{col:'prodotti',arr:()=>prods,set:v=>{prods=v},save:()=>{try{localStorage.setItem(PKEY,JSON.stringify(prods))}catch(e){}},heavy:{foto:''},after:()=>{try{renderP()}catch(e){}}},
  mv:{col:'movimenti',arr:()=>movs,set:v=>{movs=v},save:()=>{try{localStorage.setItem(MKEY,JSON.stringify(movs))}catch(e){}},heavy:{},after:()=>{try{renderP()}catch(e){}}},
- ld:{col:'lead',arr:()=>leads,set:v=>{leads=v},save:()=>{try{localStorage.setItem(LKEY,JSON.stringify(leads))}catch(e){}},heavy:{},after:()=>{try{renderL()}catch(e){}}}};
+ ld:{col:'lead',arr:()=>leads,set:v=>{leads=v},save:()=>{try{localStorage.setItem(LKEY,JSON.stringify(leads))}catch(e){}},heavy:{},after:()=>{try{renderL()}catch(e){}}},
+ al:{col:'attivita',arr:()=>alog,set:v=>{alog=v.sort((a,b)=>a.t-b.t)},save:()=>{try{localStorage.setItem(AKEY,JSON.stringify(alog))}catch(e){}},heavy:{},after:()=>{}}};
 function cloudClean(r,sp){let c=JSON.parse(JSON.stringify(r));if(JSON.stringify(Object.assign({},c,{foto:''})).length>240000){Object.keys(sp.heavy).forEach(k=>{c[k]=sp.heavy[k]});c._lite=1}return canon(c)}
 const canon=o=>Array.isArray(o)?o.map(canon):o&&typeof o==='object'?Object.keys(o).sort().reduce((a,k)=>(a[k]=canon(o[k]),a),{}):o;
 function cloudPush(key){if(CLOUD.on&&!CLOUD.applying)try{clearTimeout(cloudPush.pt);cloudPush.pt=setTimeout(()=>{try{offPill.probe&&offPill.probe()}catch(e){}},1800)}catch(e){}if(!CLOUD.on||!CLOUD.db||!CLOUD.canW||CLOUD.applying)return;clearTimeout(CLOUD.t[key]);CLOUD.t[key]=setTimeout(()=>cloudFlush(key),1200)}
@@ -9856,11 +9873,11 @@ function assChip(r,opp){let a=opp?oAssOf(r):(r.ass==='_o'?'':(r.ass||''));if(!a)
 {const _os=openSheet;openSheet=function(c){const r=_os.apply(this,arguments);try{assFill('cAssW','cAss',c&&c.ass)}catch(e){}return r}}
 {const _ol=openLead;openLead=function(l){const r=_ol.apply(this,arguments);try{assFill('lAssW','lAss',l&&l.ass)}catch(e){}return r}}
 /* collaboratori con visibilità «solo i suoi clienti»: l'app nasconde i record non assegnati (restano intatti nel cloud) */
-const SC={H:{cl:{},op:{},ld:{},tk:{}},on(){try{const w=SB.e2e.ws();return w.role==='collab'&&w.scope==='own'}catch(e){return false}},me(){try{return SB.uid()}catch(e){return ''}}};
+const SC={H:{cl:{},op:{},ld:{},tk:{},al:{}},on(){try{const w=SB.e2e.ws();return w.role==='collab'&&w.scope==='own'}catch(e){return false}},me(){try{return SB.uid()}catch(e){return ''}}};
 const scCids=()=>new Set(clients.map(c=>String(c.id)));
 const scRefs=()=>({cliente:new Set(clients.map(c=>String(c.id))),lead:new Set((typeof leads!=='undefined'?leads:[]).map(c=>String(c.id))),opp:new Set(opps.map(c=>String(c.id)))});
-const scArg=k=>k==='cl'?null:k==='tk'?scRefs():scCids();
-function scVis(key,r,cids){const me=SC.me();if(r.ass===me)return true;if(key==='tk'){if(r.ato===me)return true;const q=r.rif;return !!(q&&cids&&cids[q.tipo]&&cids[q.tipo].has(String(q.id)))}if(key==='op')return !!(cids&&cids.has(String(r.clienteId)));if(key==='ld')return !!(r.clienteId&&cids&&cids.has(String(r.clienteId)));return false}
+const scArg=k=>k==='cl'||k==='al'?null:k==='tk'?scRefs():scCids();
+function scVis(key,r,cids){const me=SC.me();if(key==='al')return r.by===me;if(r.ass===me)return true;if(key==='tk'){if(r.ato===me)return true;const q=r.rif;return !!(q&&cids&&cids[q.tipo]&&cids[q.tipo].has(String(q.id)))}if(key==='op')return !!(cids&&cids.has(String(r.clienteId)));if(key==='ld')return !!(r.clienteId&&cids&&cids.has(String(r.clienteId)));return false}
 function scSplit(k,cids){const sp=CSPEC[k],sy=CLOUD.sync[k]||(CLOUD.sync[k]={});let ch=false;const keep=[];sp.arr().forEach(r=>{if(scVis(k,r,cids))keep.push(r);else{SC.H[k][String(r.id)]=r;delete sy[String(r.id)];ch=true}});
   Object.keys(SC.H[k]).forEach(id=>{const r=SC.H[k][id];if(scVis(k,r,cids)){keep.push(r);delete SC.H[k][id];sy[id]=hs(JSON.stringify(cloudClean(r,sp)));ch=true}});
   if(ch){sp.set(keep);sp.save();sp.after()}}
@@ -9871,7 +9888,7 @@ async function scRefresh(){let ch=false;try{ch=await SB.e2e.refreshWS()}catch(e)
 setTimeout(scRefresh,3000);setInterval(()=>{if(!document.hidden)scRefresh()},30000);
 function cloudPull(key,snap){const sp=CSPEC[key],sy=CLOUD.sync[key]||(CLOUD.sync[key]={});let ch=false,arr=sp.arr().slice();const idx=new Map(arr.map((r,i)=>[String(r.id),i]));CLOUD.applying=true;
   try{snap.docChanges().forEach(c=>{const id=c.doc.id;
-    if(c.type==='removed'){delete sy[id];if(SC.H[key])delete SC.H[key][id];if(idx.has(id)){arr=arr.filter(r=>String(r.id)!==id);idx.clear();arr.forEach((r,i)=>idx.set(String(r.id),i));ch=true}return}
+    if(c.type==='removed'){delete sy[id];try{delete MODS[MK[key]+id]}catch(e){}if(SC.H[key])delete SC.H[key][id];if(idx.has(id)){arr=arr.filter(r=>String(r.id)!==id);idx.clear();arr.forEach((r,i)=>idx.set(String(r.id),i));ch=true}return}
     const d=Object.assign({},c.doc.data());delete d._u;delete d._by;const hh=hs(JSON.stringify(canon(d))),lite=d._lite;delete d._lite;
     if(SC.on()&&SC.H[key]){if(!scVis(key,d,scArg(key))){SC.H[key][id]=d;delete sy[id];if(idx.has(id)){arr=arr.filter(r=>String(r.id)!==id);idx.clear();arr.forEach((r,i)=>idx.set(String(r.id),i));ch=true}return}delete SC.H[key][id]}
     const i=idx.get(id),cur=i===undefined?null:arr[i];
@@ -9879,7 +9896,7 @@ function cloudPull(key,snap){const sp=CSPEC[key],sy=CLOUD.sync[key]||(CLOUD.sync
       if(sy[id]!==undefined&&sy[id]!==curH)return;            // modifica locale non ancora inviata: vince quella locale
       if(lite)Object.keys(sp.heavy).forEach(k=>{d[k]=cur[k]});else Object.keys(sp.heavy).forEach(k=>{const e=Array.isArray(d[k])?d[k].length:d[k],l=Array.isArray(cur[k])?cur[k].length:cur[k];if(!e&&l)d[k]=cur[k]});if(sp.col==='clienti'&&(cur===editing||cur===newRef)){Object.keys(cur).forEach(k=>delete cur[k]);Object.assign(cur,d)}else arr[i]=d}
     else{arr.push(d);idx.set(id,arr.length-1)}
-    sy[id]=hh;ch=true})}
+    sy[id]=hh;ch=true;try{if(MK[key])MODS[MK[key]+id]=modSig(d)}catch(e){}})}
   finally{CLOUD.applying=false}
   if(ch){sp.set(arr);sp.save();sp.after()}
   if((key==='cl'||key==='op'||key==='ld')&&SC.on())try{scRecalc()}catch(e){}
@@ -10629,7 +10646,7 @@ function openHelp(){const M=$('mWel'),B=$('wBody');B.textContent='';M.hidden=fal
   const x=h('button','btn lbl');x.type='button';x.innerHTML=ICONS.x+'<span>Chiudi</span>';x.onclick=()=>{M.hidden=true};B.append(x)}
 function openAsk(){if(!WF.askSeen){WF.askSeen=true;saveS();try{paintWel()}catch(e){}}if(window.ASK){ASK.open();return}const s=document.createElement('script');s.src='assistente.js?v=1.35.0';s.onload=()=>ASK.open();s.onerror=()=>toast('Assistente non disponibile senza connessione. Riprova.');document.head.append(s)}
 /* configurazione guidata a schermo intero (setup.js, caricato su richiesta) */
-function openCfg(at){const go=()=>CFG.open(at);if(window.CFG){go();return}const s=document.createElement('script');s.src='setup.js?v=1.76.0';s.onload=go;s.onerror=()=>{toast('Configurazione guidata non disponibile senza connessione. Riprova.');openWel()};document.head.append(s)}
+function openCfg(at){const go=()=>CFG.open(at);if(window.CFG){go();return}const s=document.createElement('script');s.src='setup.js?v=1.77.0';s.onload=go;s.onerror=()=>{toast('Configurazione guidata non disponibile senza connessione. Riprova.');openWel()};document.head.append(s)}
 function closeWel(){$('mWel').hidden=true;try{paintWel()}catch(e){}}
 $('mWel').addEventListener('click',e=>{if(e.target===$('mWel'))closeWel()});
 function openWel(view){const M=$('mWel'),B=$('wBody');B.textContent='';M.hidden=false;
@@ -11131,6 +11148,7 @@ window.RELEASES=[{major:1,titolo:'Versione 1',intro:'Dalla prima pubblicazione (
 ['1.75.4','L’informativa privacy ha lo stesso testo per email e WhatsApp (completa, con consensi e firma). Anche la copia dei consensi firmati si invia da un solo tasto che chiede se usare email o WhatsApp, con lo stesso testo per i due canali.'],
 ['1.75.5','Consensi e firma: la raccolta si conclude con l’invio della copia al cliente (email, WhatsApp o PDF consegnato). Al posto di «Più tardi» c’è «Annulla», che rimette tutto com’era prima. Una firma raccolta non si può più rimuovere: si può solo rifarla.'],
 ['1.75.6','Invio della copia ai clienti e dell’informativa: l’invio si considera concluso solo quando lo confermi. Email: tocchi «Segna come inviata»; WhatsApp e PDF: rispondi alla domanda «Hai inviato…?» che compare dopo. In una raccolta consensi e firma, Annulla (anche dalla bozza email, con conferma) rimette tutto com’era.'],
+['1.77.0','Nuovo «Registro attività» (in Altro): il diario di ogni creazione, modifica (con i campi cambiati, vecchio e nuovo valore) ed eliminazione di clienti, lead, opportunità, prodotti, task e magazzino, con chi e quando, più gli invii privacy. Filtri per persona, tipo e periodo; il diario si sincronizza tra i dispositivi (un collaboratore con visibilità «solo i suoi» vede solo le proprie azioni).'],
 ['1.76.0','Assegnazione ai collaboratori più visibile: nelle liste Clienti, Lead e Opportunità c’è un filtro «Assegnati a» (con collaboratori) e sulle righe compare chi se ne occupa. Anche le opportunità hanno il campo «Assegnato a» (di base quello del cliente).'],
 ['1.75.13','Raccolta consensi e firma: il nome del firmatario è quello della scheda cliente e non si può modificare (si compila solo se la scheda non ha un nome), e dopo Annulla e Rifai resta sempre il nome del cliente (mai «Senza nome»).'],
 ['1.75.12','Etichette più chiare: «Analytics» diventa «Statistiche», l’assistente indica «Altro → …» al posto di «Menu → …», e nell’opportunità i tasti per aggiungere prodotti e allegati hanno un testo («Dal catalogo», «Riga libera», «Aggiungi allegato»).'],
@@ -12057,11 +12075,42 @@ window.paintSub=function(){const e=$('pSub');if(!e)return;let t='';try{
   else if(tab==='clienti'){}
 }catch(err){}e.textContent=t};
 
+/* Registro attività: elenco unico di chi ha fatto cosa e quando, ricavato dai dati già salvati (creazione e ultima modifica di ogni scheda, registro privacy, magazzino, task) */
+function regWho(u){u=(u||'').trim();if(!u)return 'Utente non indicato';let me='';try{me=SB.email()||''}catch(e){}
+  const T=(typeof TEAMC!=='undefined'&&TEAMC)||[];const m=T.find(x=>x.email&&x.email.toLowerCase()===u.toLowerCase());if(m)return m.name||m.email;
+  if(me&&u.toLowerCase()===me.toLowerCase()){let col=false;try{col=SB.e2e.isCollab()}catch(e){}return col?'Tu':ownerName()}return u}
+function regEvents(){const ev=[],add=(t,who,kind,txt,name,open,det)=>{const ms=t instanceof Date?+t:new Date(t).getTime();if(!ms||isNaN(ms))return;ev.push({t:ms,q:ev.length,who:regWho(who),kind,txt,name,open,det})};const since=alog.length?Math.min(...alog.map(e=>e.t)):Infinity;
+  const pn=id=>{const p=prods.find(x=>String(x.id)===String(id));return p?p.nome:'prodotto'};
+  [[clients,'cl','Cliente',c=>fullName(c),c=>()=>{setTab('clienti');openSheet(c)}],[leads,'ld','Lead',l=>lName(l),l=>()=>{setTab('lead');openLead(l)}],[opps,'op','Opportunità',o=>o.titolo,o=>()=>{setTab('opp');openOpp(o)}],[prods,'pr','Prodotto',p=>p.nome,p=>()=>{setTab('prod');openProd&&openProd(p)}],[(typeof tasks!=='undefined'?tasks:[]),'tk','Task',t=>t.titolo,t=>()=>{try{tkOpen(t)}catch(e){}}]].forEach(([arr,k,lab,nm,op])=>arr.forEach(r=>{if(!r)return;const n=nm(r)||'(senza nome)',o=op(r);
+    if(r.cre&&new Date(r.cre).getTime()<since-6e4)add(r.cre,r.creU,k,lab+' creato',n,o);
+    if(r.mod&&new Date(r.mod).getTime()<since-6e4&&(!r.cre||new Date(r.mod)-new Date(r.cre)>60000))add(r.mod,r.modU,k,lab+' aggiornato',n,o)}));
+  {const LB={cl:'Cliente',ld:'Lead',op:'Opportunità',pr:'Prodotto',tk:'Task',mv:'Movimento'},AR={cl:[clients,'cl'],ld:[leads,'ld'],op:[opps,'op'],pr:[prods,'pr'],tk:(typeof tasks!=='undefined'?[tasks,'tk']:[[],'tk']),mv:[movs,'mv']};
+   alog.forEach((e,ix)=>{if(!e||!e.t)return;const L=LB[e.k]||'Elemento';if(e.a==='bulk'){add(e.t,e.u,e.k,'Operazione su '+((e.c&&e.c[0]&&e.c[0][0])||'più')+' elementi (importazione, unione o ripristino)',L,null);return}
+    const rec=e.a==='del'?null:(AR[e.k]?AR[e.k][0].find(x=>String(x.id)===String(e.r)):null);let op=null;if(rec){op=({cl:()=>{setTab('clienti');openSheet(rec)},ld:()=>{setTab('lead');openLead(rec)},op:()=>{setTab('opp');openOpp(rec)},pr:()=>{setTab('prod');openProd(rec)},tk:()=>{try{tkOpen(rec)}catch(x){}}})[e.k]||null}
+    const det=e.a==='mod'&&e.c?e.c.slice(0,4).map(x=>x.length>1?x[0]+': '+x[1]+' → '+x[2]:x[0]+' modificato').join('\n')+(e.c.length>4?'\n+ altre '+(e.c.length-4)+' modifiche':''):'';
+    add(e.t,e.u,e.k,L+({new:' creato',mod:' modificato',del:' eliminato'}[e.a]||''),e.n||'(senza nome)',op,det)})}
+  movs.forEach(m=>{if(m.cre||m.data)add(m.cre||m.data,m.creU,'mv',({carico:'Carico',scarico:'Scarico',rettifica:'Rettifica'}[m.tipo]||'Movimento')+' di magazzino: '+m.qta,pn(m.prodId),()=>{setTab('prod')})});
+  clients.forEach(c=>((c.privacy&&c.privacy.log)||[]).forEach(l=>{if(l&&l.d)add(l.d.length===16?l.d+':00':l.d,l.op,'pv','Privacy: '+(l.t||''),fullName(c),()=>{setTab('clienti');openSheet(c)})}));
+  return ev.sort((a,b)=>b.t-a.t||b.q-a.q)}
+function openReg(){const {sh,w}=tkShell('regSh','Registro attività');const E=regEvents();
+  const KL=[['','Tutto'],['cl','Clienti'],['ld','Lead'],['op','Opportunità'],['tk','Task'],['pr','Prodotti'],['mv','Magazzino'],['pv','Privacy']],PR=[['7','7 giorni'],['30','30 giorni'],['','Sempre']];
+  const st={k:'',who:'',p:'30',lim:60};const intro=h('div','hint','Chi ha creato, modificato o eliminato schede, movimenti di magazzino e invii privacy, con i campi cambiati. Il diario parte da questa versione: prima di allora c’è solo l’ultima modifica di ogni scheda.');intro.style.margin='0 0 10px';
+  const chips=h('div','chips');chips.style.marginBottom='10px';const sel=h('select'),per=h('select'),list=h('div','');sel.setAttribute('aria-label','Persona');per.setAttribute('aria-label','Periodo');
+  const whos=[...new Set(E.map(e=>e.who))].sort((a,b)=>a.localeCompare(b,'it'));[['','Tutte le persone'],...whos.map(x=>[x,x])].forEach(([v,t])=>{const o=h('option','',t);o.value=v;sel.append(o)});PR.forEach(([v,t])=>{const o=h('option','',t);o.value=v;per.append(o)});per.value='30';
+  const row=h('div','two');row.style.margin='0 0 10px';row.append(sel,per);
+  const paint=()=>{chips.textContent='';KL.forEach(([k,l])=>{const b=h('button','',l);b.type='button';b.style.background='var(--lilac)';b.classList.toggle('on',st.k===k);b.onclick=()=>{st.k=k;st.lim=60;paint()};chips.append(b)});
+    const from=st.p?Date.now()-(+st.p)*864e5:0;const rows=E.filter(e=>(!st.k||e.kind===st.k)&&(!st.who||e.who===st.who)&&e.t>=from);list.textContent='';
+    if(!rows.length){list.append(h('div','hint',E.length?'Nessuna attività con questi filtri.':'Ancora nessuna attività registrata.'));return}
+    let day='';rows.slice(0,st.lim).forEach(e=>{const d=new Date(e.t),dl=d.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'});if(dl!==day){day=dl;const hd=h('div','hint',dl.charAt(0).toUpperCase()+dl.slice(1));hd.style.cssText='margin:14px 0 4px;font-weight:700';list.append(hd)}
+      const b=h('button','qrow');b.type='button';const tx=h('div','tx'),t1=h('b','',e.name),t2=h('span','',e.txt+' · '+e.who+' · '+d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}));tx.append(t1,t2);b.append(tx);if(e.det){const dt=h('span','',e.det);dt.style.cssText='white-space:pre-line;opacity:.85';tx.append(dt)}b.onclick=()=>{if(!e.open)return;try{sh.hidden=true;e.open()}catch(x){}};list.append(b)});
+    if(rows.length>st.lim){const mo=h('button','btn lbl','Mostra altri ('+(rows.length-st.lim)+')');mo.type='button';mo.onclick=()=>{st.lim+=60;paint()};list.append(mo)}};
+  sel.onchange=()=>{st.who=sel.value;st.lim=60;paint()};per.onchange=()=>{st.p=per.value;st.lim=60;paint()};w.append(intro,chips,row,list);paint()}
+window.openReg=openReg;
 window.paintMore=function(){const w=$('moreView');if(!w)return;w.textContent='';
   let nt=0;try{nt=tasks.filter(x=>x&&x.stato!=='fatta').length}catch(e){}
   const item=(ic,t,sub,m,beta)=>{const r=h('button','qrow');r.type='button';const th=h('div','pth');th.innerHTML=ICONS[ic]||'';const tx=h('div','tx'),b=h('b','',t);if(beta){const bt=h('span','beta','Beta');b.append(bt)}tx.append(b,h('span','',sub));const cv=h('span','chv');cv.innerHTML=ICONS.chevR;r.append(th,tx,cv);r.onclick=()=>{const x=document.querySelector('#appMenu [data-m='+m+']');if(x)x.click()};return r};
   const c1=h('div','mcard');c1.append(item('check','Task',nt?nt+(nt===1?' aperta':' aperte'):'Nessuna aperta','tk'),item('box','Prodotti','Catalogo, listini e magazzino','prod'),item('analytics','Statistiche','Andamento delle vendite','an',1),item('mega','Marketing','Messaggi a gruppi di clienti','mkt',1));
-  const c2=h('div','mcard');c2.append(item('gear','Impostazioni','Azienda, notifiche push, privacy, backup','set'),item('help','Aiuto e primi passi','Guida e assistente','help'),item('info','Info','Versione e novità','info'));
+  const c2=h('div','mcard');c2.append(item('gear','Impostazioni','Azienda, notifiche push, privacy, backup','set'),item('help','Aiuto e primi passi','Guida e assistente','help'),item('info','Info','Versione e novità','info'));{const rg=h('button','qrow');rg.type='button';const th=h('div','pth');th.innerHTML=ICONS.clock||ICONS.check||'';const tx=h('div','tx');tx.append(h('b','','Registro attività'),h('span','','Chi ha fatto cosa e quando'));const cv=h('span','chv');cv.innerHTML=ICONS.chevR;rg.append(th,tx,cv);rg.onclick=openReg;c2.prepend(rg)}
   w.append(c1,c2)};
 
 /* schede a scorrimento: la voce corrente resta al centro della barra (cliente, lead, opportunità) */
