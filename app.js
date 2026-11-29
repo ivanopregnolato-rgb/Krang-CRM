@@ -10629,7 +10629,7 @@ function openHelp(){const M=$('mWel'),B=$('wBody');B.textContent='';M.hidden=fal
   const x=h('button','btn lbl');x.type='button';x.innerHTML=ICONS.x+'<span>Chiudi</span>';x.onclick=()=>{M.hidden=true};B.append(x)}
 function openAsk(){if(!WF.askSeen){WF.askSeen=true;saveS();try{paintWel()}catch(e){}}if(window.ASK){ASK.open();return}const s=document.createElement('script');s.src='assistente.js?v=1.35.0';s.onload=()=>ASK.open();s.onerror=()=>toast('Assistente non disponibile senza connessione. Riprova.');document.head.append(s)}
 /* configurazione guidata a schermo intero (setup.js, caricato su richiesta) */
-function openCfg(at){const go=()=>CFG.open(at);if(window.CFG){go();return}const s=document.createElement('script');s.src='setup.js?v=1.76.0';s.onload=go;s.onerror=()=>{toast('Configurazione guidata non disponibile senza connessione. Riprova.');openWel()};document.head.append(s)}
+function openCfg(at){const go=()=>CFG.open(at);if(window.CFG){go();return}const s=document.createElement('script');s.src='setup.js?v=1.77.0';s.onload=go;s.onerror=()=>{toast('Configurazione guidata non disponibile senza connessione. Riprova.');openWel()};document.head.append(s)}
 function closeWel(){$('mWel').hidden=true;try{paintWel()}catch(e){}}
 $('mWel').addEventListener('click',e=>{if(e.target===$('mWel'))closeWel()});
 function openWel(view){const M=$('mWel'),B=$('wBody');B.textContent='';M.hidden=false;
@@ -11131,6 +11131,7 @@ window.RELEASES=[{major:1,titolo:'Versione 1',intro:'Dalla prima pubblicazione (
 ['1.75.4','L’informativa privacy ha lo stesso testo per email e WhatsApp (completa, con consensi e firma). Anche la copia dei consensi firmati si invia da un solo tasto che chiede se usare email o WhatsApp, con lo stesso testo per i due canali.'],
 ['1.75.5','Consensi e firma: la raccolta si conclude con l’invio della copia al cliente (email, WhatsApp o PDF consegnato). Al posto di «Più tardi» c’è «Annulla», che rimette tutto com’era prima. Una firma raccolta non si può più rimuovere: si può solo rifarla.'],
 ['1.75.6','Invio della copia ai clienti e dell’informativa: l’invio si considera concluso solo quando lo confermi. Email: tocchi «Segna come inviata»; WhatsApp e PDF: rispondi alla domanda «Hai inviato…?» che compare dopo. In una raccolta consensi e firma, Annulla (anche dalla bozza email, con conferma) rimette tutto com’era.'],
+['1.77.0','Nuovo «Registro attività» (in Altro): un elenco unico di chi ha creato o modificato schede, movimenti di magazzino e invii privacy, con filtri per persona, tipo e periodo. Il nome di chi ha agito è quello del collaboratore (non più solo l’email).'],
 ['1.76.0','Assegnazione ai collaboratori più visibile: nelle liste Clienti, Lead e Opportunità c’è un filtro «Assegnati a» (con collaboratori) e sulle righe compare chi se ne occupa. Anche le opportunità hanno il campo «Assegnato a» (di base quello del cliente).'],
 ['1.75.13','Raccolta consensi e firma: il nome del firmatario è quello della scheda cliente e non si può modificare (si compila solo se la scheda non ha un nome), e dopo Annulla e Rifai resta sempre il nome del cliente (mai «Senza nome»).'],
 ['1.75.12','Etichette più chiare: «Analytics» diventa «Statistiche», l’assistente indica «Altro → …» al posto di «Menu → …», e nell’opportunità i tasti per aggiungere prodotti e allegati hanno un testo («Dal catalogo», «Riga libera», «Aggiungi allegato»).'],
@@ -12057,11 +12058,37 @@ window.paintSub=function(){const e=$('pSub');if(!e)return;let t='';try{
   else if(tab==='clienti'){}
 }catch(err){}e.textContent=t};
 
+/* Registro attività: elenco unico di chi ha fatto cosa e quando, ricavato dai dati già salvati (creazione e ultima modifica di ogni scheda, registro privacy, magazzino, task) */
+function regWho(u){u=(u||'').trim();if(!u)return 'Utente non indicato';let me='';try{me=SB.email()||''}catch(e){}
+  const T=(typeof TEAMC!=='undefined'&&TEAMC)||[];const m=T.find(x=>x.email&&x.email.toLowerCase()===u.toLowerCase());if(m)return m.name||m.email;
+  if(me&&u.toLowerCase()===me.toLowerCase()){let col=false;try{col=SB.e2e.isCollab()}catch(e){}return col?'Tu':ownerName()}return u}
+function regEvents(){const ev=[],add=(t,who,kind,txt,name,open)=>{const ms=t instanceof Date?+t:new Date(t).getTime();if(!ms||isNaN(ms))return;ev.push({t:ms,who:regWho(who),kind,txt,name,open})};
+  const pn=id=>{const p=prods.find(x=>String(x.id)===String(id));return p?p.nome:'prodotto'};
+  [[clients,'cl','Cliente',c=>fullName(c),c=>()=>{setTab('clienti');openSheet(c)}],[leads,'ld','Lead',l=>lName(l),l=>()=>{setTab('lead');openLead(l)}],[opps,'op','Opportunità',o=>o.titolo,o=>()=>{setTab('opp');openOpp(o)}],[prods,'pr','Prodotto',p=>p.nome,p=>()=>{setTab('prod');openProd&&openProd(p)}],[(typeof tasks!=='undefined'?tasks:[]),'tk','Task',t=>t.titolo,t=>()=>{try{tkOpen(t)}catch(e){}}]].forEach(([arr,k,lab,nm,op])=>arr.forEach(r=>{if(!r)return;const n=nm(r)||'(senza nome)',o=op(r);
+    if(r.cre)add(r.cre,r.creU,k,lab+' creato',n,o);
+    if(r.mod&&(!r.cre||new Date(r.mod)-new Date(r.cre)>60000))add(r.mod,r.modU,k,lab+' aggiornato',n,o)}));
+  movs.forEach(m=>{if(m.cre||m.data)add(m.cre||m.data,m.creU,'mv',({carico:'Carico',scarico:'Scarico',rettifica:'Rettifica'}[m.tipo]||'Movimento')+' di magazzino: '+m.qta,pn(m.prodId),()=>{setTab('prod')})});
+  clients.forEach(c=>((c.privacy&&c.privacy.log)||[]).forEach(l=>{if(l&&l.d)add(l.d.length===16?l.d+':00':l.d,l.op,'pv','Privacy: '+(l.t||''),fullName(c),()=>{setTab('clienti');openSheet(c)})}));
+  return ev.sort((a,b)=>b.t-a.t)}
+function openReg(){const {sh,w}=tkShell('regSh','Registro attività');const E=regEvents();
+  const KL=[['','Tutto'],['cl','Clienti'],['ld','Lead'],['op','Opportunità'],['tk','Task'],['pr','Prodotti'],['mv','Magazzino'],['pv','Privacy']],PR=[['7','7 giorni'],['30','30 giorni'],['','Sempre']];
+  const st={k:'',who:'',p:'30',lim:60};const intro=h('div','hint','Chi ha creato o modificato le schede, i movimenti di magazzino e gli invii privacy. Per ogni scheda si conserva l’ultima modifica; le modifiche precedenti non sono elencate.');intro.style.margin='0 0 10px';
+  const chips=h('div','chips');chips.style.marginBottom='10px';const sel=h('select'),per=h('select'),list=h('div','');sel.setAttribute('aria-label','Persona');per.setAttribute('aria-label','Periodo');
+  const whos=[...new Set(E.map(e=>e.who))].sort((a,b)=>a.localeCompare(b,'it'));[['','Tutte le persone'],...whos.map(x=>[x,x])].forEach(([v,t])=>{const o=h('option','',t);o.value=v;sel.append(o)});PR.forEach(([v,t])=>{const o=h('option','',t);o.value=v;per.append(o)});per.value='30';
+  const row=h('div','two');row.style.margin='0 0 10px';row.append(sel,per);
+  const paint=()=>{chips.textContent='';KL.forEach(([k,l])=>{const b=h('button','',l);b.type='button';b.style.background='var(--lilac)';b.classList.toggle('on',st.k===k);b.onclick=()=>{st.k=k;st.lim=60;paint()};chips.append(b)});
+    const from=st.p?Date.now()-(+st.p)*864e5:0;const rows=E.filter(e=>(!st.k||e.kind===st.k)&&(!st.who||e.who===st.who)&&e.t>=from);list.textContent='';
+    if(!rows.length){list.append(h('div','hint',E.length?'Nessuna attività con questi filtri.':'Ancora nessuna attività registrata.'));return}
+    let day='';rows.slice(0,st.lim).forEach(e=>{const d=new Date(e.t),dl=d.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'});if(dl!==day){day=dl;const hd=h('div','hint',dl.charAt(0).toUpperCase()+dl.slice(1));hd.style.cssText='margin:14px 0 4px;font-weight:700';list.append(hd)}
+      const b=h('button','qrow');b.type='button';const tx=h('div','tx'),t1=h('b','',e.name),t2=h('span','',e.txt+' · '+e.who+' · '+d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}));tx.append(t1,t2);b.append(tx);b.onclick=()=>{try{sh.hidden=true;e.open&&e.open()}catch(x){}};list.append(b)});
+    if(rows.length>st.lim){const mo=h('button','btn lbl','Mostra altri ('+(rows.length-st.lim)+')');mo.type='button';mo.onclick=()=>{st.lim+=60;paint()};list.append(mo)}};
+  sel.onchange=()=>{st.who=sel.value;st.lim=60;paint()};per.onchange=()=>{st.p=per.value;st.lim=60;paint()};w.append(intro,chips,row,list);paint()}
+window.openReg=openReg;
 window.paintMore=function(){const w=$('moreView');if(!w)return;w.textContent='';
   let nt=0;try{nt=tasks.filter(x=>x&&x.stato!=='fatta').length}catch(e){}
   const item=(ic,t,sub,m,beta)=>{const r=h('button','qrow');r.type='button';const th=h('div','pth');th.innerHTML=ICONS[ic]||'';const tx=h('div','tx'),b=h('b','',t);if(beta){const bt=h('span','beta','Beta');b.append(bt)}tx.append(b,h('span','',sub));const cv=h('span','chv');cv.innerHTML=ICONS.chevR;r.append(th,tx,cv);r.onclick=()=>{const x=document.querySelector('#appMenu [data-m='+m+']');if(x)x.click()};return r};
   const c1=h('div','mcard');c1.append(item('check','Task',nt?nt+(nt===1?' aperta':' aperte'):'Nessuna aperta','tk'),item('box','Prodotti','Catalogo, listini e magazzino','prod'),item('analytics','Statistiche','Andamento delle vendite','an',1),item('mega','Marketing','Messaggi a gruppi di clienti','mkt',1));
-  const c2=h('div','mcard');c2.append(item('gear','Impostazioni','Azienda, notifiche push, privacy, backup','set'),item('help','Aiuto e primi passi','Guida e assistente','help'),item('info','Info','Versione e novità','info'));
+  const c2=h('div','mcard');c2.append(item('gear','Impostazioni','Azienda, notifiche push, privacy, backup','set'),item('help','Aiuto e primi passi','Guida e assistente','help'),item('info','Info','Versione e novità','info'));{const rg=h('button','qrow');rg.type='button';const th=h('div','pth');th.innerHTML=ICONS.clock||ICONS.check||'';const tx=h('div','tx');tx.append(h('b','','Registro attività'),h('span','','Chi ha fatto cosa e quando'));const cv=h('span','chv');cv.innerHTML=ICONS.chevR;rg.append(th,tx,cv);rg.onclick=openReg;c2.prepend(rg)}
   w.append(c1,c2)};
 
 /* schede a scorrimento: la voce corrente resta al centro della barra (cliente, lead, opportunità) */
