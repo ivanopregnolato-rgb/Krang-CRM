@@ -80,11 +80,11 @@ const cstat=c=>wonSet().has(c.id)?['cliente','Cliente','#b9e6d3','Cliente: ha al
 let cFilter='';
 function stChip(c){const st=cstat(c),i=document.createElement('i');i.className='cst';i.textContent=st[1];i.style.background=st[2];i.title=st[3];return i}
 function paintFilt(){const w=$('cFilt');w.textContent='';const n={prospect:0,cliente:0};clients.forEach(c=>n[cstat(c)[0]]++);const nf=clients.filter(c=>c.fav).length;
-  [['','Tutti',clients.length],['fav','★',nf],['prospect','Prospect',n.prospect],['cliente','Clienti',n.cliente]].forEach(([k,l,x])=>{const b=document.createElement('button');b.type='button';b.textContent=l+' '+x;if(k==='fav'){b.setAttribute('aria-label','Preferiti '+x);b.title='Preferiti'}b.classList.toggle('on',cFilter===k);b.onclick=()=>{cFilter=k;cLim=60;render()};w.append(b)})}
+  [['','Tutti',clients.length],['fav','★',nf],['prospect','Prospect',n.prospect],['cliente','Clienti',n.cliente]].forEach(([k,l,x])=>{const b=document.createElement('button');b.type='button';b.textContent=l+' '+x;if(k==='fav'){b.setAttribute('aria-label','Preferiti '+x);b.title='Preferiti'}b.classList.toggle('on',cFilter===k);b.onclick=()=>{cFilter=k;cLim=60;render()};w.append(b)});try{const as=assSel();if(as)w.append(as)}catch(e){}}
 let cLim=60;
 function render(){WONS=null;OBC=null;if(tab==='home')renderH();
   const q=$('q').value.trim().toLowerCase();const RM=new Map(),rsOf=c=>{let v=RM.get(c);if(!v){v=cReasons(c);RM.set(c,v)}return v};
-  const rows=clients.filter(c=>(!cFilter||(cFilter==='fav'?!!c.fav:cstat(c)[0]===cFilter))&&(!q||smatch(q,FIELDS.filter(f=>f!=='paese').map(f=>c[f]))))
+  const rows=clients.filter(c=>assOk(c)&&(!cFilter||(cFilter==='fav'?!!c.fav:cstat(c)[0]===cFilter))&&(!q||smatch(q,FIELDS.filter(f=>f!=='paese').map(f=>c[f]))))
     .map(c=>[c,fullName(c)]).sort((a,b)=>(b[0].fav?1:0)-(a[0].fav?1:0)||rsScore(rsOf(b[0]))-rsScore(rsOf(a[0]))||a[1].localeCompare(b[1],'it')).map(x=>x[0]);
   $('count').textContent=clients.length===1?'1 anagrafica':clients.length+' anagrafiche';
   paintFilt();const l=$('list');l.textContent='';
@@ -97,7 +97,7 @@ function render(){WONS=null;OBC=null;if(tab==='home')renderH();
     const b=document.createElement('button');b.className='row';
     const nm=fullName(c),av=document.createElement('div');av.className='av';av.textContent=inits(nm);av.style.background=['#ffc2d4','#cdbff5','#b9e6d3','#ffd9b0','#fff0a3','#bfe0f8'][(nm.charCodeAt(0)+nm.length)%6];
     const t=document.createElement('div');
-    const n=document.createElement('b');n.textContent=nm;n.append(stChip(c));
+    const n=document.createElement('b');n.textContent=nm;n.append(stChip(c));try{const ac=assChip(c);if(ac)n.append(ac)}catch(e){}
     const s=document.createElement('span');s.textContent=c.tipo==='azienda'?[[c.nome,c.cognome].filter(Boolean).join(' '),c.ruolo].filter(Boolean).join(', '):[c.ruolo,c.azienda].filter(Boolean).join(', ');if(!s.textContent)s.hidden=true;const ex=[];if(c.telefono){const p=document.createElement('em');const fe=flagEl(c.paese||'IT');fe.classList.add('sm');p.append(fe,' '+dial(c.paese)+' '+c.telefono);ex.push(p)}if(c.email){const m=document.createElement('em');m.textContent=c.email;ex.push(m)}if(!c.privacy||!c.privacy.informativa){const w=document.createElement('em');w.className='warn';const pq=c.privacy&&(c.privacy.richieste||[]).find(r=>r.stato==='inviata'&&Date.now()<=new Date(r.scade+'Z')),dd=pq?Math.floor((Date.now()-new Date(pq.creata+'Z'))/864e5):0;w.textContent=pq?(dd>=7?'Informativa inviata, nessuna risposta da '+dd+' giorni':'Informativa inviata, in attesa di risposta'):c.privacy?'Informativa privacy da inviare':'Privacy da verificare';ex.push(w)}
     t.append(n,s,...ex);{const rr=rsRow(rsOf(c).filter(x=>!x[2]));if(rr)t.append(rr)}t.className='tx';if(c.tipo==='azienda'&&!c.foto)av.innerHTML=ICONS.building;if(c.foto){av.textContent='';av.style.background="url('"+okImg(c.foto)+"') center/cover"}{const fb=h('span','fav'+(c.fav?' on':''));fb.setAttribute('role','button');fb.tabIndex=0;fb.title=c.fav?'Togli dai preferiti':'Aggiungi ai preferiti';fb.setAttribute('aria-label',fb.title+' '+nm);fb.innerHTML=ICONS.star;const tg=e=>{e.stopPropagation();e.preventDefault();c.fav=!c.fav;c.agg=new Date().toISOString();persist();render()};fb.onclick=tg;fb.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')tg(e)};fb.onpointerdown=e=>e.stopPropagation();b.append(av,t,fb)}l.append(swipeRow(b,c))});
   if(rows.length>cLim){const mo=h('button','btn lbl','Mostra altri ('+(rows.length-cLim)+')');mo.type='button';mo.style.margin='4px 0 16px';mo.onclick=()=>{cLim+=100;render()};l.append(mo)}
@@ -385,7 +385,7 @@ function oCard(o,kan){
   const f=fase(o.fase),c=h('div','oc');c.tabIndex=0;c.setAttribute('role','button');c.onclick=()=>openOpp(o);c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openOpp(o)}};
   if(!kan){const ch=h('i','chip',f[1]);ch.style.background=f[3];c.append(ch)}
   const m=h('div','om');m.append(h('strong','',eur(o.valore)),h('em','',o.prob+'%'));
-  c.append(h('b','',o.titolo),h('span','',cname(o.clienteId)),m);{const g=mg(o);if(g.ok)c.append(h('span','','Margine '+eur(g.mar)+' ('+pct(g.pct)+')'+(g.par?' parziale':'')))}
+  c.append(h('b','',o.titolo),h('span','',cname(o.clienteId)),m);try{const ac=assChip(o,1);if(ac)c.append(ac)}catch(e){}{const g=mg(o);if(g.ok)c.append(h('span','','Margine '+eur(g.mar)+' ('+pct(g.pct)+')'+(g.par?' parziale':'')))}
   if(o.data)c.append(h('span','',fmtD(o.data)));{const a=ageLine(o);if(a)c.append(a)}{const rr=rsRow(oReasons(o));if(rr)c.append(rr)}
   if(kan){const mv=h('div','mv');[[-1,'chevL','Fase precedente'],[1,'chevR','Fase successiva']].forEach(([d,ic,lb])=>{const b=h('button');b.type='button';b.innerHTML=ICONS[ic];b.setAttribute('aria-label',lb);b.disabled=fIdx(o.fase)+d<0||fIdx(o.fase)+d>=FASI.length;b.onclick=e=>{e.stopPropagation();move(o,d)};mv.append(b)});c.append(mv)}
   return c}
@@ -396,13 +396,13 @@ function renderO(){
   const sum=(a,f=o=>o.valore)=>a.reduce((s,o)=>s+(+f(o)||0),0);
   $('sum').textContent='';
   {const W=opps.filter(o=>o.fase==='vinta');[['Aperte',open.length,eur(sum(open)),'Opportunità non ancora vinte né perse: tra parentesi quante sono, sotto il loro valore totale.'],['Ponderato',null,eur(sum(open,o=>o.valore*o.prob/100)),'Ogni opportunità aperta conta per la sua probabilità di chiusura (es. 1.000 € al 50% = 500 €): è una stima di quanto ti aspetti di incassare.'],['Vinte',W.length,eur(sum(W)),'Valore delle opportunità vinte, tra parentesi quante sono.'],['Margine vinte',null,eur(sum(W,o=>mg(o).mar)),'Margine complessivo delle opportunità vinte (prezzo meno costo dei prodotti).']].forEach(([k,n,v,i])=>{const d=h('div','stat'),l=h('span','',k+(n!=null?' ':''));if(n!=null)l.append(h('small','','('+n+')'));d.append(l,h('b','',v));$('sum').append(d);infoBtn(d,i)})}
-  {const f=$('oFilt'),vt=window._vt||(window._vt=document.querySelector('#oppView .vt'));f.textContent='';[['','Tutte'],...FASI.map(x=>[x[0],x[1]])].forEach(([k,l])=>{const b=h('button','',l);b.type='button';const fs=FASI.find(x=>x[0]===k);b.style.background=fs?fs[3]:'var(--lilac)';b.classList.toggle('on',oFilt===k);b.onclick=()=>{oFilt=k;renderO()};f.append(b)});f.append(vt)}
+  {const f=$('oFilt'),vt=window._vt||(window._vt=document.querySelector('#oppView .vt'));f.textContent='';[['','Tutte'],...FASI.map(x=>[x[0],x[1]])].forEach(([k,l])=>{const b=h('button','',l);b.type='button';const fs=FASI.find(x=>x[0]===k);b.style.background=fs?fs[3]:'var(--lilac)';b.classList.toggle('on',oFilt===k);b.onclick=()=>{oFilt=k;renderO()};f.append(b)});try{const as=assSel();if(as)f.append(as)}catch(e){}f.append(vt)}
   {let s2=$('sum2');if(!s2){s2=h('div','sum');s2.id='sum2';$('sum').after(s2)}s2.textContent='';
    const W=opps.filter(o=>o.fase==='vinta'),P=opps.filter(o=>o.fase==='persa'),T=W.length+P.length,cw=W.filter(o=>o.creata&&o.chiusa).map(o=>faseInfo(o).tot),ci=cw.length?Math.round(cw.reduce((t,x)=>t+x,0)/cw.length):null;
    [['Tasso di vittoria',T?W.length+' su '+T:null,T?Math.round(W.length/T*100)+'%':'—','Opportunità vinte sul totale di quelle chiuse (vinte più perse).'],['Media vendita',ci==null?null:cw.length,ci==null?'—':ci+' gg','Giorni medi tra la creazione e la vittoria, calcolati sulle opportunità vinte (tra parentesi quante).']].forEach(([k,n,v,i])=>{const d=h('div','stat'),l=h('span','',k+(n!=null?' ':''));if(n!=null)l.append(h('small','','('+n+')'));d.append(l,h('b','',v));s2.append(d);infoBtn(d,i)})}
   $('vList').classList.toggle('on',oView==='list');$('vKan').classList.toggle('on',oView==='kan');
   $('oList').hidden=oView!=='list';$('kan').hidden=oView!=='kan';
-  const oq=nrm(($('oq').value||'').trim()),om=o=>!oq||smatch(oq,[o.titolo,cname(o.clienteId),o.fonte,o.note]);
+  const oq=nrm(($('oq').value||'').trim()),om=o=>assOk(o,1)&&(!oq||smatch(oq,[o.titolo,cname(o.clienteId),o.fonte,o.note]));
   const L=$('oList'),K=$('kan');L.textContent='';K.textContent='';
   if(!opps.length){L.append(h('div','empty','Nessuna opportunità. Tocca + per crearne una.'));return}
   if(oFilt&&!opps.some(o=>o.fase===oFilt)&&oView==='list'){L.append(h('div','empty','Nessuna opportunità in questa fase.'));return}
@@ -448,7 +448,7 @@ function paintOKpi(o){const w=$('o_kpiW'),b=$('o_kpi');b.textContent='';if(!o||!
   const pv=fh.slice(0,-1).map((x,k)=>fase(x.f)[1]+' '+dayN(x.d,fh[k+1].d)+' gg');if(pv.length)b.append(h('div','','Fasi precedenti: '+pv.join(' · ')))}
 function openOpp(o){
   oEd=o||null;try{paintCre('oSheet',o,'opp')}catch(e){}oD={apprMax:o?o.apprMax||0:0,fase:o?o.fase:'nuova',prodotti:o?o.prodotti.map(p=>({...p})):[],allegati:o?o.allegati.map(a=>({...a})):[]};
-  $('o_titolo').value=o?o.titolo:'';
+  $('o_titolo').value=o?o.titolo:'';try{assFill('oAssW','oAss',o?(o.ass==='_o'?'':oAssOf(o)):'')}catch(e){}
   const s=$('o_cliente');s.textContent='';const p0=h('option','','Seleziona cliente');p0.value='';s.append(p0);
   clients.slice().sort((a,b)=>fullName(a).localeCompare(fullName(b),'it')).forEach(c=>{const op=h('option','',fullName(c));op.value=c.id;s.append(op)});s.value=o?o.clienteId:'';s.disabled=!!o;$('sheet').style.zIndex='';oTouched=false;paintCl();
   $('o_valore').value=o?o.valore:'';$('o_prob').value=o?o.prob:10;$('o_data').value=o?o.data:'';$('o_fonte').value=o?o.fonte:FONTI[0];$('o_note').value=o?o.note:'';
@@ -464,6 +464,7 @@ $('o_titolo').addEventListener('input',()=>{oTouched=true});$('o_cliente').addEv
 function paintCl(){const c=oEd&&clients.find(x=>x.id===oEd.clienteId),b=$('o_cl'),sel=$('o_cliente');b.hidden=!c;sel.hidden=!!c;$('o_clh').textContent=c?'':'';if(!c)return;sel.value=oEd.clienteId;b.textContent='';const t=h('div','tx');t.append(h('b','',fullName(c)),h('span','',[c.azienda&&c.tipo!=='azienda'?c.azienda:'',c.telefono,c.email].filter(Boolean).join(' · ')||'Apri anagrafica'));const ic=h('span');ic.innerHTML=ICONS.chevR;ic.style.cssText='width:20px;flex:none';b.append(t,ic);b.setAttribute('aria-label','Apri anagrafica di '+fullName(c));b.onclick=()=>{openSheet(c);$('sheet').style.zIndex=8}}
 function saveOpp(keep){
   const d={titolo:$('o_titolo').value.trim(),clienteId:$('o_cliente').value,valore:parseFloat(String($('o_valore').value).replace(',','.')),prob:parseInt($('o_prob').value,10)};
+  if($('oAssW')&&!$('oAssW').hidden){const v=$('oAss').value;if(v)d.ass=v;else if(oEd&&oEd.ass)d.ass='_o'}
   let ok=true;const bad=(k,t)=>{setErr('o_'+k,t);ok=false};
   if(!d.titolo)bad('titolo','Inserisci un titolo.');
   if(!d.clienteId)bad('cliente','Seleziona un cliente.');
@@ -9465,12 +9466,12 @@ function lSrcChip(l){const f=String(l.fonte||'');if(L_SRC_COL[f])return L_SRC_CO
 function renderL(){window.paintSub&&paintSub();
   const w=$('lList');w.textContent='';const F=$('lFilt');F.textContent='';
   const cnt=k=>leads.filter(l=>l.stato===k).length;
-  [['nuovo','Nuovi'],['convertito','Convertiti'],['scartato','Scartati']].forEach(([k,l])=>{const b=document.createElement('button');b.type='button';b.textContent=l+' '+cnt(k);b.classList.toggle('on',lFilter===k);b.onclick=()=>{lFilter=k;renderL()};F.append(b)});
-  const lqv=nrm(($('lq').value||'').trim()),rows=leads.filter(l=>l.stato===lFilter&&(!lqv||smatch(lqv,[l.nome,l.cognome,l.azienda,l.email,l.telefono,l.richiesta,l.oggetto]))).sort((a,b)=>rsScore(lReasons(b))-rsScore(lReasons(a))||b.data-a.data);
+  [['nuovo','Nuovi'],['convertito','Convertiti'],['scartato','Scartati']].forEach(([k,l])=>{const b=document.createElement('button');b.type='button';b.textContent=l+' '+cnt(k);b.classList.toggle('on',lFilter===k);b.onclick=()=>{lFilter=k;renderL()};F.append(b)});try{const as=assSel();if(as)F.append(as)}catch(e){}
+  const lqv=nrm(($('lq').value||'').trim()),rows=leads.filter(l=>assOk(l)&&l.stato===lFilter&&(!lqv||smatch(lqv,[l.nome,l.cognome,l.azienda,l.email,l.telefono,l.richiesta,l.oggetto]))).sort((a,b)=>rsScore(lReasons(b))-rsScore(lReasons(a))||b.data-a.data);
   if(!rows.length){w.append(h('div','hint',lqv?'Nessun lead trovato.':lFilter==='nuovo'?(document.documentElement.dataset.lay==='b'?'Nessun lead da valutare.':'Nessun lead da valutare. Tocca l’icona di aggiornamento per cercare richieste nelle email da indirizzi non in anagrafica, oppure + per inserirne uno.'):'Nessun lead in questa sezione.'));return}
   rows.forEach(l=>{const b=h('button','row');b.type='button';
     const av=h('div','av',inits(lName(l)));av.style.background='#ffd9b0';
-    const t=h('div','tx'),n=h('b','',lName(l));const sc=lSrcChip(l),ch=h('i','cst',sc[0]);ch.style.background=sc[1];ch.style.color='#1d1b3f';n.append(ch);
+    const t=h('div','tx'),n=h('b','',lName(l));const sc=lSrcChip(l),ch=h('i','cst',sc[0]);ch.style.background=sc[1];ch.style.color='#1d1b3f';n.append(ch);try{const ac=assChip(l);if(ac)n.append(ac)}catch(e){}
     const sp=h('span','',l.tipo==='azienda'?[[l.nome,l.cognome].filter(Boolean).join(' ')].filter(Boolean).join(''):l.azienda||'');if(!sp.textContent||sp.textContent===lName(l))sp.hidden=true;const ex=[];
     if(l.telefono){const p=h('em');const fe=flagEl(l.paese||(S.wa&&S.wa.paese)||'IT');fe.classList.add('sm');p.append(fe,' '+dial(l.paese||(S.wa&&S.wa.paese)||'IT')+' '+l.telefono);ex.push(p)}
     if(l.email)ex.push(h('em','',l.email));
@@ -9842,6 +9843,16 @@ const ownerName=()=>(S.ownerName||opName||S.azienda||'').trim()||'Titolare';
 function notifyAssign(to,from,kind){try{if(!to||to==='_o'||to===from||!SB.has())return;if(SB.e2e.isCollab())return;notQ.set(notQ.get().concat({to,kind,t:Date.now(),n:0}));notQ.flush()}catch(e){}}
 function assName(r){let col=false,me='';try{col=SB.e2e.isCollab();me=SB.uid()}catch(e){}if(col)return r.ass?(r.ass===me?'Tu':'Un collega'):ownerName();const T=(typeof TEAMC!=='undefined'&&TEAMC)||[];if(!T.length)return '';if(!r.ass)return ownerName();const m=T.find(x=>x.member===r.ass);return m?(m.name||m.email||'Collaboratore'):'Collaboratore'}
 function assFill(w,sel,cur){let col=false;try{col=SB.e2e.isCollab()}catch(e){}const T=(typeof TEAMC!=='undefined'&&TEAMC)||[];const W=$(w);if(!W)return;if(col||!T.length){W.hidden=true;return}W.hidden=false;const S_=$(sel);S_.textContent='';const o0=h('option','',ownerName()+' (io)');o0.value='';S_.append(o0);T.forEach(m=>{const o=h('option','',m.name||m.email||'Collaboratore');o.value=m.member;S_.append(o)});S_.value=cur||'';if(S_.value!==(cur||''))S_.value=''}
+/* filtro «Assegnati a» nelle liste (titolare con collaboratori, o collaboratore con visibilità completa) */
+let AF='';
+const assMe=()=>{try{return SB.uid()}catch(e){return ''}};
+const assCol=()=>{try{return SB.e2e.isCollab()}catch(e){return false}};
+const oAssOf=o=>{const a=o&&o.ass;if(a==='_o')return '';return a||((clients.find(c=>String(c.id)===String(o&&o.clienteId))||{}).ass||'')};
+function assOk(r,opp){if(!AF)return true;const a=opp?oAssOf(r):(r.ass==='_o'?'':(r.ass||''));if(assCol())return AF==='_me'?a===assMe():a!==assMe();return AF==='_o'?!a:a===AF}
+function assSel(){const T=(typeof TEAMC!=='undefined'&&TEAMC)||[],col=assCol();if(!col&&!T.length)return null;const s=h('select');s.setAttribute('aria-label','Assegnati a');s.className='afsel';
+  const o=(v,t)=>{const e=h('option','',t);e.value=v;s.append(e)};o('','Tutti');if(col){o('_me','Miei');o('_al','Degli altri')}else{o('_o',ownerName()+' (io)');T.forEach(m=>o(m.member,m.name||m.email||'Collaboratore'))}
+  s.value=AF;if(s.value!==AF){AF='';s.value=''}s.onchange=()=>{AF=s.value;cLim=60;try{render()}catch(e){}try{renderL()}catch(e){}try{renderO()}catch(e){}};return s}
+function assChip(r,opp){let a=opp?oAssOf(r):(r.ass==='_o'?'':(r.ass||''));if(!a)return null;const col=assCol();let t;if(col)t=a===assMe()?'Tu':'Un collega';else{const m=((typeof TEAMC!=='undefined'&&TEAMC)||[]).find(x=>x.member===a);t=m?(m.name||m.email||'Collaboratore'):'Collaboratore'}const c=h('i','cst',t);c.style.cssText='background:var(--lilac);color:#1d1b3f';return c}
 {const _os=openSheet;openSheet=function(c){const r=_os.apply(this,arguments);try{assFill('cAssW','cAss',c&&c.ass)}catch(e){}return r}}
 {const _ol=openLead;openLead=function(l){const r=_ol.apply(this,arguments);try{assFill('lAssW','lAss',l&&l.ass)}catch(e){}return r}}
 /* collaboratori con visibilità «solo i suoi clienti»: l'app nasconde i record non assegnati (restano intatti nel cloud) */
@@ -10618,7 +10629,7 @@ function openHelp(){const M=$('mWel'),B=$('wBody');B.textContent='';M.hidden=fal
   const x=h('button','btn lbl');x.type='button';x.innerHTML=ICONS.x+'<span>Chiudi</span>';x.onclick=()=>{M.hidden=true};B.append(x)}
 function openAsk(){if(!WF.askSeen){WF.askSeen=true;saveS();try{paintWel()}catch(e){}}if(window.ASK){ASK.open();return}const s=document.createElement('script');s.src='assistente.js?v=1.35.0';s.onload=()=>ASK.open();s.onerror=()=>toast('Assistente non disponibile senza connessione. Riprova.');document.head.append(s)}
 /* configurazione guidata a schermo intero (setup.js, caricato su richiesta) */
-function openCfg(at){const go=()=>CFG.open(at);if(window.CFG){go();return}const s=document.createElement('script');s.src='setup.js?v=1.75.13';s.onload=go;s.onerror=()=>{toast('Configurazione guidata non disponibile senza connessione. Riprova.');openWel()};document.head.append(s)}
+function openCfg(at){const go=()=>CFG.open(at);if(window.CFG){go();return}const s=document.createElement('script');s.src='setup.js?v=1.76.0';s.onload=go;s.onerror=()=>{toast('Configurazione guidata non disponibile senza connessione. Riprova.');openWel()};document.head.append(s)}
 function closeWel(){$('mWel').hidden=true;try{paintWel()}catch(e){}}
 $('mWel').addEventListener('click',e=>{if(e.target===$('mWel'))closeWel()});
 function openWel(view){const M=$('mWel'),B=$('wBody');B.textContent='';M.hidden=false;
@@ -11120,6 +11131,7 @@ window.RELEASES=[{major:1,titolo:'Versione 1',intro:'Dalla prima pubblicazione (
 ['1.75.4','L’informativa privacy ha lo stesso testo per email e WhatsApp (completa, con consensi e firma). Anche la copia dei consensi firmati si invia da un solo tasto che chiede se usare email o WhatsApp, con lo stesso testo per i due canali.'],
 ['1.75.5','Consensi e firma: la raccolta si conclude con l’invio della copia al cliente (email, WhatsApp o PDF consegnato). Al posto di «Più tardi» c’è «Annulla», che rimette tutto com’era prima. Una firma raccolta non si può più rimuovere: si può solo rifarla.'],
 ['1.75.6','Invio della copia ai clienti e dell’informativa: l’invio si considera concluso solo quando lo confermi. Email: tocchi «Segna come inviata»; WhatsApp e PDF: rispondi alla domanda «Hai inviato…?» che compare dopo. In una raccolta consensi e firma, Annulla (anche dalla bozza email, con conferma) rimette tutto com’era.'],
+['1.76.0','Assegnazione ai collaboratori più visibile: nelle liste Clienti, Lead e Opportunità c’è un filtro «Assegnati a» (con collaboratori) e sulle righe compare chi se ne occupa. Anche le opportunità hanno il campo «Assegnato a» (di base quello del cliente).'],
 ['1.75.13','Raccolta consensi e firma: il nome del firmatario è quello della scheda cliente e non si può modificare (si compila solo se la scheda non ha un nome), e dopo Annulla e Rifai resta sempre il nome del cliente (mai «Senza nome»).'],
 ['1.75.12','Etichette più chiare: «Analytics» diventa «Statistiche», l’assistente indica «Altro → …» al posto di «Menu → …», e nell’opportunità i tasti per aggiungere prodotti e allegati hanno un testo («Dal catalogo», «Riga libera», «Aggiungi allegato»).'],
 ['1.75.11','Numeri più affidabili: le opportunità vinte o perse senza data di chiusura ora ne ricevono una (e compaiono nelle «Vinte» di Home), e quando un preventivo sposta l’opportunità in una fase successiva la probabilità non scende più. Configurazione guidata: sotto «Avanti» spento compare cosa manca, e il riepilogo non dice più «completata» se restano passi. Testi della copia al cliente più chiari sul fatto che la raccolta è provvisoria finché non confermi l’invio. Finestra email: i tasti (Apri posta, Copia, Segna come inviata, Annulla) restano sempre visibili in fondo.'],
