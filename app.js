@@ -8937,7 +8937,7 @@ function paintSign(){const w=$('qSign');if(!w)return;w.textContent='';const f=qW
   if(f&&(f.s||[]).length){const box=h('div');box.style.cssText='display:flex;flex-direction:column;gap:8px;align-items:flex-start';box.append(signSvg(f,240));box.append(h('div','hint',(f.nome||'Cliente')+' · '+signWhen(f)));
     if(signStale(qW)){const al=h('div','hint','Il preventivo è stato modificato dopo la firma: raccogli una nuova firma.');al.style.cssText='padding:8px 10px;border-radius:10px;background:#fdecec;color:#8a1f2f';box.append(al)}
     const r=h('div','dual');const re=h('button','btn lbl');re.type='button';re.innerHTML=ICONS.reset+'Rifai la firma';re.onclick=()=>openSign();const rm=h('button','btn lbl');rm.type='button';rm.innerHTML=ICONS.trash+'Rimuovi';rm.onclick=()=>{delete qW.firma;paintSign()};r.append(re,rm);box.append(r);w.append(box)}
-  else{const b=h('button','btn lbl');b.type='button';b.style.width='100%';b.innerHTML=ICONS.edit+'Raccogli la firma del cliente';b.onclick=()=>openSign();w.append(b,h('div','hint','Il cliente firma con il dito sullo schermo: il preventivo risulta accettato e la firma compare nel PDF.'))}try{paintOnl(w)}catch(e){}}
+  else{const b=h('button','btn lbl');b.type='button';b.style.width='100%';b.innerHTML=ICONS.edit+'Firma ora sul dispositivo';b.onclick=()=>openSign();w.append(b,h('div','hint','Il cliente firma con il dito sullo schermo: il preventivo risulta accettato e la firma compare nel PDF.'))}try{paintOnl($('qOnl'))}catch(e){}}
 {const _pd=paintDoc;paintDoc=function(){_pd.apply(this,arguments);try{paintSign()}catch(e){}}}
 function openSign(){const c=clients.find(x=>x.id===qO.clienteId),t=qTot(qW.righe);
   openSignFor({title:'Firma del cliente',nome:signName(c)||(qW.firma&&qW.firma.nome)||'',text:'Firmando, il cliente accetta il preventivo n. '+qW.num+' di '+e2(t.lordo)+' alle condizioni indicate.',hx:()=>signHx(qW),
@@ -10595,15 +10595,14 @@ function qlClose(o,q,win){/* chiude l'opportunità come vinta/persa solo su conf
 function qlAnswer(){const r=qW.risp;if(!r)return;const ok=r.d==='ok',stale=!!(r.hx&&r.hx!==signHx(qW));
   if(ok){qW.firma={s:r.f.s,w:r.f.w,h:r.f.h,ts:r.ts,nome:r.nome,hx:r.hx};qW.stato='accettato';accOpp(qO)}else qW.stato='rifiutato';
   qW.risp.conf=true;return stale}
-function paintOnl(w){const f=qW.fl,r=qW.risp,box=h('div');box.style.cssText='margin-top:14px;padding-top:12px;border-top:1px solid var(--out);display:flex;flex-direction:column;gap:8px';
-  box.append(h('b','','Firma a distanza (link)'));
+function paintOnl(w){if(!w)return;w.textContent='';const f=qW.fl,r=qW.risp,box=h('div');box.style.cssText='display:flex;flex-direction:column;gap:8px';
   const btn=(ic,t,fn,p)=>{const b=h('button','btn lbl'+(p?' p':''));b.type='button';b.innerHTML=(ic?ICONS[ic]||'':'')+t;b.onclick=fn;return b};
   if(r&&!r.conf){const ok=r.d==='ok',stale=!!(r.hx&&r.hx!==signHx(qW));
     const c=h('div');c.style.cssText='padding:12px;border-radius:12px;background:'+(ok?'#e3f5ec':'#fdecec')+';color:#102a1f;display:flex;flex-direction:column;gap:8px';
     c.append(h('b','',ok?(r.nome||'Il cliente')+' ha accettato e firmato':(r.nome||'Il cliente')+' ha rifiutato il preventivo'));
     if(ok&&r.f&&(r.f.s||[]).length)c.append(signSvg(r.f,220));
-    c.append(h('div','hint',signWhen({ts:r.ts})+(!ok&&r.motivo?' · Motivo: «'+r.motivo+'»':'')));
-    if(stale){const al=h('div','hint','Il preventivo è stato modificato dopo l’invio del link: la risposta riguarda la versione precedente. Crea un nuovo link.');al.style.color='#8a1f2f';c.append(al)}
+    {const m=h('div','',signWhen({ts:r.ts}));m.style.cssText='font-size:13px;color:#3b4a43';c.append(m);if(!ok&&r.motivo){const mo=h('div','','Motivo: «'+r.motivo+'»');mo.style.cssText='font-weight:600;color:#102a1f';c.append(mo)}}
+    if(stale){const al=h('div','','Il preventivo è stato modificato dopo l’invio del link: la risposta riguarda la versione precedente. Crea un nuovo link.');al.style.cssText='font-size:13px;color:#8a1f2f';c.append(al)}
     const bt=h('div');bt.style.cssText='display:flex;flex-direction:column;gap:8px';
     if(!stale&&ok){bt.append(btn('check','Conferma e segna Vinta',()=>{qlAnswer();const done=qlClose(qO,qC,true);Object.assign(qC,JSON.parse(JSON.stringify(qW)));persistO();SB.quote.del(f&&f.h).catch(()=>{});paintStati();paintSign();toast(done?'Accettazione confermata: opportunità vinta.':'Accettazione confermata.')},1),
       btn('','Conferma solo l’accettazione',()=>{qlAnswer();Object.assign(qC,JSON.parse(JSON.stringify(qW)));persistO();SB.quote.del(f&&f.h).catch(()=>{});paintStati();paintSign();toast('Preventivo accettato e firmato.')}))}
@@ -10716,7 +10715,7 @@ function openHelp(){const M=$('mWel'),B=$('wBody');B.textContent='';M.hidden=fal
   const x=h('button','btn lbl');x.type='button';x.innerHTML=ICONS.x+'<span>Chiudi</span>';x.onclick=()=>{M.hidden=true};B.append(x)}
 function openAsk(){if(!WF.askSeen){WF.askSeen=true;saveS();try{paintWel()}catch(e){}}if(window.ASK){ASK.open();return}const s=document.createElement('script');s.src='assistente.js?v=1.35.0';s.onload=()=>ASK.open();s.onerror=()=>toast('Assistente non disponibile senza connessione. Riprova.');document.head.append(s)}
 /* configurazione guidata a schermo intero (setup.js, caricato su richiesta) */
-function openCfg(at){const go=()=>CFG.open(at);if(window.CFG){go();return}const s=document.createElement('script');s.src='setup.js?v=1.79.0';s.onload=go;s.onerror=()=>{toast('Configurazione guidata non disponibile senza connessione. Riprova.');openWel()};document.head.append(s)}
+function openCfg(at){const go=()=>CFG.open(at);if(window.CFG){go();return}const s=document.createElement('script');s.src='setup.js?v=1.79.1';s.onload=go;s.onerror=()=>{toast('Configurazione guidata non disponibile senza connessione. Riprova.');openWel()};document.head.append(s)}
 function closeWel(){$('mWel').hidden=true;try{paintWel()}catch(e){}}
 $('mWel').addEventListener('click',e=>{if(e.target===$('mWel'))closeWel()});
 function openWel(view){const M=$('mWel'),B=$('wBody');B.textContent='';M.hidden=false;
@@ -11223,6 +11222,7 @@ window.RELEASES=[{major:1,titolo:'Versione 1',intro:'Dalla prima pubblicazione (
 ['1.75.4','L’informativa privacy ha lo stesso testo per email e WhatsApp (completa, con consensi e firma). Anche la copia dei consensi firmati si invia da un solo tasto che chiede se usare email o WhatsApp, con lo stesso testo per i due canali.'],
 ['1.75.5','Consensi e firma: la raccolta si conclude con l’invio della copia al cliente (email, WhatsApp o PDF consegnato). Al posto di «Più tardi» c’è «Annulla», che rimette tutto com’era prima. Una firma raccolta non si può più rimuovere: si può solo rifarla.'],
 ['1.75.6','Invio della copia ai clienti e dell’informativa: l’invio si considera concluso solo quando lo confermi. Email: tocchi «Segna come inviata»; WhatsApp e PDF: rispondi alla domanda «Hai inviato…?» che compare dopo. In una raccolta consensi e firma, Annulla (anche dalla bozza email, con conferma) rimette tutto com’era.'],
+['1.79.1','Preventivo più chiaro: in fondo trovi una sezione «Accettazione e invio» con tre strade numerate: 1 firma ora con il cliente presente, 2 firma a distanza con un link, 3 invio senza firma (PDF, email, WhatsApp). Il motivo di un rifiuto ricevuto dal cliente ora si legge bene. Sotto «Condizioni» e «Note per il cliente» c’è una spiegazione di cosa sono e dove compaiono.'],
 ['1.79.0','Firma del preventivo a distanza: dal preventivo, in «Firma a distanza», crei un link personale e lo mandi al cliente per email o WhatsApp. Il cliente apre il link dal telefono, legge il preventivo e lo accetta con la firma sullo schermo oppure lo rifiuta (con un motivo facoltativo). Il contenuto è cifrato e si legge solo con il link. La risposta arriva nell’app: tu confermi, e solo allora il preventivo risulta accettato e l’opportunità può passare a Vinta (o Persa). La firma compare nel PDF.'],
 ['1.78.0','Duplicati: quando crei una nuova scheda cliente e ne esiste già una simile (stesso cognome e nome scritto in modo diverso, azienda simile, partita IVA uguale…), l’app lo segnala prima di salvare e ti lascia scegliere se salvare comunque. Nella conferma di unione, se le due schede hanno lo stesso nome, compare un dato (telefono, email…) per distinguerle.'],
 ['1.77.0','Nuovo «Registro attività» (in Altro): il diario di ogni creazione, modifica (con i campi cambiati, vecchio e nuovo valore) ed eliminazione di clienti, lead, opportunità, prodotti, task e magazzino, con chi e quando, più gli invii privacy. Filtri per persona, tipo e periodo; il diario si sincronizza tra i dispositivi (un collaboratore con visibilità «solo i suoi» vede solo le proprie azioni).'],
