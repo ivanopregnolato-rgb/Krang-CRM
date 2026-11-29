@@ -1,0 +1,27 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://oebneptbsfxbfwafjhjw.supabase.co; img-src 'self' data:; base-uri 'none'; form-action 'none'"><title>Preventivo</title><link rel="stylesheet" href="legal.css"><link rel="stylesheet" href="consensi.css"><link rel="stylesheet" href="preventivo.css"></head><body><main>
+<h1 id="t">Preventivo</h1><p class="up" id="az"></p>
+<div id="st" class="box" role="status">Caricamento…</div>
+<div id="app" hidden>
+<div id="doc" class="pdoc"></div>
+<div id="act">
+<p class="up">Puoi accettare il preventivo con la tua firma oppure rifiutarlo. Il titolare riceverà la tua risposta e la confermerà.</p>
+<button type="button" id="bOk" class="go">Accetto e firmo</button>
+<button type="button" id="bNo" class="rqb">Rifiuto il preventivo</button>
+</div>
+<div id="fs" hidden>
+<h2>Firma per accettazione</h2>
+<div class="f"><label for="sn">Nome e cognome del firmatario</label><input id="sn" maxlength="80" autocomplete="name"></div>
+<p class="up">Firmando accetti il preventivo alle condizioni indicate. Firma qui sotto con il dito o con il mouse.</p>
+<canvas id="cv" aria-label="Area di firma"></canvas>
+<div class="two"><button type="button" id="sCl">Cancella</button><button type="button" id="sBk">Indietro</button></div>
+<button type="button" id="sGo" class="go" disabled>Conferma e invia</button>
+</div>
+<div id="fr" hidden>
+<h2>Rifiuto del preventivo</h2>
+<div class="f"><label for="rm">Vuoi dirci perché? (facoltativo)</label><textarea id="rm" rows="3" maxlength="500"></textarea></div>
+<div class="two"><button type="button" id="rBk">Indietro</button></div>
+<button type="button" id="rGo" class="go">Conferma il rifiuto</button>
+</div>
+<p class="box done" id="ok" role="status" hidden></p>
+<p class="up" id="pv">Il preventivo e la tua risposta sono cifrati: solo tu e il titolare potete leggerli. La chiave si trova nel link che hai ricevuto e non viene mai inviata al nostro servizio.</p>
+</div></main><script src="preventivo.js"></script></body></html>

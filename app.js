@@ -8937,7 +8937,7 @@ function paintSign(){const w=$('qSign');if(!w)return;w.textContent='';const f=qW
   if(f&&(f.s||[]).length){const box=h('div');box.style.cssText='display:flex;flex-direction:column;gap:8px;align-items:flex-start';box.append(signSvg(f,240));box.append(h('div','hint',(f.nome||'Cliente')+' · '+signWhen(f)));
     if(signStale(qW)){const al=h('div','hint','Il preventivo è stato modificato dopo la firma: raccogli una nuova firma.');al.style.cssText='padding:8px 10px;border-radius:10px;background:#fdecec;color:#8a1f2f';box.append(al)}
     const r=h('div','dual');const re=h('button','btn lbl');re.type='button';re.innerHTML=ICONS.reset+'Rifai la firma';re.onclick=()=>openSign();const rm=h('button','btn lbl');rm.type='button';rm.innerHTML=ICONS.trash+'Rimuovi';rm.onclick=()=>{delete qW.firma;paintSign()};r.append(re,rm);box.append(r);w.append(box)}
-  else{const b=h('button','btn lbl');b.type='button';b.style.width='100%';b.innerHTML=ICONS.edit+'Raccogli la firma del cliente';b.onclick=()=>openSign();w.append(b,h('div','hint','Il cliente firma con il dito sullo schermo: il preventivo risulta accettato e la firma compare nel PDF.'))}}
+  else{const b=h('button','btn lbl');b.type='button';b.style.width='100%';b.innerHTML=ICONS.edit+'Raccogli la firma del cliente';b.onclick=()=>openSign();w.append(b,h('div','hint','Il cliente firma con il dito sullo schermo: il preventivo risulta accettato e la firma compare nel PDF.'))}try{paintOnl(w)}catch(e){}}
 {const _pd=paintDoc;paintDoc=function(){_pd.apply(this,arguments);try{paintSign()}catch(e){}}}
 function openSign(){const c=clients.find(x=>x.id===qO.clienteId),t=qTot(qW.righe);
   openSignFor({title:'Firma del cliente',nome:signName(c)||(qW.firma&&qW.firma.nome)||'',text:'Firmando, il cliente accetta il preventivo n. '+qW.num+' di '+e2(t.lordo)+' alle condizioni indicate.',hx:()=>signHx(qW),
@@ -10561,6 +10561,75 @@ function pullConsents(force){if(pcBusy)return pcBusy;if(!SB.has()||!CLOUD.starte
     else if(upd.size){const c0=[...upd][0];toast(upd.size===1?'Consensi di '+fullName(c0)+' aggiornati dal cliente.':'Consensi aggiornati da '+upd.size+' clienti.');if(editing&&upd.has(editing))try{loadPriv(editing.privacy)}catch(e){}try{render()}catch(e){}}
   }catch(e){}finally{pcBusy=null;lkSoon()}return n})()}
 window.pullConsents=pullConsents;setInterval(()=>pullConsents(),24e4);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(()=>pullConsents(),1500)});setTimeout(()=>pullConsents(),6000);
+
+/* ===== firma del cliente tramite link (1.79.0): preventivo e risposta cifrati, la chiave resta nel link ===== */
+const QS_PAGE='https://ivanopregnolato-rgb.github.io/Krang-CRM/preventivo.html';
+const qb64=u=>{let t='';for(let i=0;i<u.length;i+=8192)t+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const qub=t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';return Uint8Array.from(atob(t),c=>c.charCodeAt(0))};
+const qrand=n=>qb64(crypto.getRandomValues(new Uint8Array(n)));
+async function qEnc(key,o){const k=await crypto.subtle.importKey('raw',qub(key),'AES-GCM',false,['encrypt']),iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify(o)))),r=new Uint8Array(12+ct.length);r.set(iv);r.set(ct,12);return qb64(r)}
+async function qDec(key,t){const k=await crypto.subtle.importKey('raw',qub(key),'AES-GCM',false,['decrypt']),b=qub(t);return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12))))}
+const qlUrl=f=>QS_PAGE+'#'+f.code+'.'+f.key;
+const qlLive=q=>!!(q&&q.fl&&new Date(q.fl.exp)>new Date());
+function qlDoc(o,q){const c=clients.find(x=>x.id===o.clienteId),t=qTot(q.righe),val=Math.max(0,parseInt(q.validita,10)||0),lg=okImg(S.logo||'');
+  return{v:1,az:S.azienda||'',logo:lg&&lg.length<80000?lg:'',num:q.num,data:q.data,val:val?addDays(q.data,val):'',cli:c?(c.tipo==='azienda'&&c.azienda?c.azienda:fullName(c)):'Cliente',sn:signName(c),titolo:o.titolo||'',
+   righe:(q.righe||[]).map(p=>({n:p.nome,q:p.qta,u:p.unita||'',p:p.prezzo,s:+p.sconto||0,iva:ivaOf(p),imp:riga(p)})),net:t.net,iv:t.iv,lordo:t.lordo,cond:q.cond||'',note:q.note||'',hx:signHx(q)}}
+async function qlCreate(){if(!SB.has()||!CLOUD.started){toast('Serve l’accesso con il tuo account: accedi e riprova.');return}if(!saveQuote())return;
+  if(!qO.clienteId||!clients.find(x=>x.id===qO.clienteId)){toast('Cliente non trovato.');return}
+  const old=qC.fl;const code=qrand(18),key=qrand(32),h=await sha256hex(code),exp=new Date(Date.now()+30*864e5).toISOString();
+  try{await SB.quote.add(h,await qEnc(key,qlDoc(qO,qC)),exp)}catch(e){toast('Link non creato: controlla la connessione e riprova.');return}
+  if(old&&old.h)SB.quote.del(old.h).catch(()=>{});
+  qC.fl={code,key,h,at:ymd(),exp,hx:signHx(qC)};delete qC.risp;qW.fl=qC.fl;delete qW.risp;persistO();paintSign();toast('Link di firma creato (valido 30 giorni).')}
+async function qlCancel(){const f=qW.fl;if(!f)return;try{await SB.quote.del(f.h)}catch(e){}delete qC.fl;delete qW.fl;persistO();paintSign();toast('Link annullato: non si apre più.')}
+function qlSend(how){const c=clients.find(x=>x.id===qO.clienteId),f=qW.fl;if(!c||!f)return;const url=qlUrl(f);
+  if(how==='copy'){copyText(url).then(ok=>toast(ok?'Link copiato.':'Copia non riuscita.'));return}
+  const txt='per leggere il preventivo n. '+qW.num+' (totale '+e2(qTot(qW.righe).lordo)+') e firmarlo, apri questo link personale:\n'+url+'\n\nPuoi accettarlo con la firma sullo schermo oppure rifiutarlo.';
+  if(how==='mail'){openCompose(c);if($('mCompose').hidden)return;$('mc_sub').value='Preventivo n. '+qW.num+' da firmare'+(S.azienda?' – '+S.azienda:'');cmpQ=qC;cmpAtt=[];$('mc_att').hidden=true;mcActs();$('mc_body').value='Gentile '+contactName(c)+',\n\n'+txt+'\n\nRestiamo a disposizione per qualsiasi chiarimento.\n\n'+firma();return}
+  if(!c.telefono){toast('Aggiungi un numero di telefono al cliente.');return}
+  const m='Buongiorno '+contactName(c)+', '+txt;launch('https://wa.me/'+waNum(c)+'?text='+encodeURIComponent(m),m);toast(markSent(qC,'Link inviato. Preventivo impostato su “Inviato”.','WhatsApp'));
+  (c.wa=c.wa||[]).push({id:waId(),dir:'out',data:new Date().toISOString(),testo:'Link per firmare il preventivo n. '+qW.num,fonte:'app'});persist()}
+function qlClose(o,q,win){/* chiude l'opportunità come vinta/persa solo su conferma del titolare */
+  if(!o||['vinta','persa'].includes(o.fase))return false;
+  if(win&&oppOver({prodotti:o.prodotti})>(o.apprMax||0)){toast('Sconto oltre soglia: approvalo prima di chiudere come vinta.');return false}
+  const f=FASI.find(x=>x[0]===(win?'vinta':'persa'));o.fase=f[0];o.prob=f[2];o.chiusa=ymd();persistO();renderO();renderP();afterOppSave(o);return true}
+function qlAnswer(){const r=qW.risp;if(!r)return;const ok=r.d==='ok',stale=!!(r.hx&&r.hx!==signHx(qW));
+  if(ok){qW.firma={s:r.f.s,w:r.f.w,h:r.f.h,ts:r.ts,nome:r.nome,hx:r.hx};qW.stato='accettato';accOpp(qO)}else qW.stato='rifiutato';
+  qW.risp.conf=true;return stale}
+function paintOnl(w){const f=qW.fl,r=qW.risp,box=h('div');box.style.cssText='margin-top:14px;padding-top:12px;border-top:1px solid var(--out);display:flex;flex-direction:column;gap:8px';
+  box.append(h('b','','Firma a distanza (link)'));
+  const btn=(ic,t,fn,p)=>{const b=h('button','btn lbl'+(p?' p':''));b.type='button';b.innerHTML=(ic?ICONS[ic]||'':'')+t;b.onclick=fn;return b};
+  if(r&&!r.conf){const ok=r.d==='ok',stale=!!(r.hx&&r.hx!==signHx(qW));
+    const c=h('div');c.style.cssText='padding:12px;border-radius:12px;background:'+(ok?'#e3f5ec':'#fdecec')+';color:#102a1f;display:flex;flex-direction:column;gap:8px';
+    c.append(h('b','',ok?(r.nome||'Il cliente')+' ha accettato e firmato':(r.nome||'Il cliente')+' ha rifiutato il preventivo'));
+    if(ok&&r.f&&(r.f.s||[]).length)c.append(signSvg(r.f,220));
+    c.append(h('div','hint',signWhen({ts:r.ts})+(!ok&&r.motivo?' · Motivo: «'+r.motivo+'»':'')));
+    if(stale){const al=h('div','hint','Il preventivo è stato modificato dopo l’invio del link: la risposta riguarda la versione precedente. Crea un nuovo link.');al.style.color='#8a1f2f';c.append(al)}
+    const bt=h('div');bt.style.cssText='display:flex;flex-direction:column;gap:8px';
+    if(!stale&&ok){bt.append(btn('check','Conferma e segna Vinta',()=>{qlAnswer();const done=qlClose(qO,qC,true);Object.assign(qC,JSON.parse(JSON.stringify(qW)));persistO();SB.quote.del(f&&f.h).catch(()=>{});paintStati();paintSign();toast(done?'Accettazione confermata: opportunità vinta.':'Accettazione confermata.')},1),
+      btn('','Conferma solo l’accettazione',()=>{qlAnswer();Object.assign(qC,JSON.parse(JSON.stringify(qW)));persistO();SB.quote.del(f&&f.h).catch(()=>{});paintStati();paintSign();toast('Preventivo accettato e firmato.')}))}
+    if(!ok){bt.append(btn('check','Conferma e segna Persa',()=>{qlAnswer();const done=qlClose(qO,qC,false);Object.assign(qC,JSON.parse(JSON.stringify(qW)));persistO();SB.quote.del(f&&f.h).catch(()=>{});paintStati();paintSign();toast(done?'Rifiuto confermato: opportunità persa.':'Rifiuto registrato.')},1),
+      btn('','Conferma solo il rifiuto',()=>{qlAnswer();Object.assign(qC,JSON.parse(JSON.stringify(qW)));persistO();SB.quote.del(f&&f.h).catch(()=>{});paintStati();paintSign();toast('Preventivo segnato come rifiutato.')}))}
+    bt.append(btn('trash','Ignora la risposta',()=>askConfirm('Ignorare la risposta del cliente? Il link verrà annullato.','trash','Ignora',()=>{delete qC.risp;delete qW.risp;SB.quote.del(f&&f.h).catch(()=>{});delete qC.fl;delete qW.fl;persistO();paintSign()})));
+    c.append(bt);box.append(c);w.append(box);return}
+  if(r&&r.conf)box.append(h('div','hint','Risposta del cliente confermata il '+fmtD(ymd())+'.'));
+  if(qlLive(qW)&&f){const u=h('div','hint','Link attivo dal '+fmtD(f.at)+' (scade il '+fmtD(f.exp.slice(0,10))+'). In attesa della risposta del cliente.');box.append(u);
+    if(f.hx&&f.hx!==signHx(qW)){const al=h('div','hint','Il preventivo è cambiato dopo la creazione del link: il cliente vede la versione precedente. Crea un nuovo link.');al.style.color='#8a1f2f';box.append(al)}
+    const t=h('div','tri');t.append(btn('copy','Copia link',()=>qlSend('copy')),btn('Scrivi','Email',()=>qlSend('mail')),btn('WhatsApp','WhatsApp',()=>qlSend('wa')));box.append(t);
+    const d=h('div','dual');d.append(btn('reset','Nuovo link',()=>qlCreate()),btn('trash','Annulla link',()=>askConfirm('Annullare il link? Il cliente non potrà più aprirlo.','trash','Annulla link',qlCancel)));box.append(d)}
+  else{box.append(btn('edit','Crea link di firma',()=>qlCreate()),h('div','hint','Il cliente apre il link dal telefono, legge il preventivo e lo firma oppure lo rifiuta. Il contenuto è cifrato: lo vede solo chi ha il link. Tu confermi prima di chiudere l’opportunità.'))}
+  w.append(box)}
+/* ritiro delle risposte: ogni 4 minuti e al ritorno sull'app */
+let qlBusy=false;
+async function pullQuoteSigns(force){if(qlBusy||!SB.has()||!CLOUD.started||document.hidden&&!force)return;if(!force&&Date.now()-(LAST.ql||0)<3e4)return;LAST.ql=Date.now();
+  const pend=[];(opps||[]).forEach(o=>(o.preventivi||[]).forEach(q=>{if(q&&q.fl&&q.fl.h&&!q.risp)pend.push([o,q])}));if(!pend.length)return;
+  qlBusy=true;try{const rows=await SB.quote.pull();let n=0,first=null;
+    for(const r of rows){const it=pend.find(x=>x[1].fl.h===r.h);if(!it)continue;let a;try{a=await qDec(it[1].fl.key,r.resp)}catch(e){continue}
+      if(!a||(a.d!=='ok'&&a.d!=='no'))continue;if(a.d==='ok'&&!(a.f&&Array.isArray(a.f.s)&&a.f.s.length))continue;
+      const q=it[1];q.risp={d:a.d,nome:String(a.nome||'').slice(0,80),motivo:String(a.motivo||'').slice(0,500),ts:String(a.ts||r.resp_at||''),hx:String(a.hx||''),f:a.d==='ok'?a.f:null};
+      if(qC===q&&!$('qSheet').hidden){qW.risp=q.risp;try{paintSign()}catch(e){}}n++;first=first||it}
+    if(n){persistO();try{renderO()}catch(e){}const q=first[1];toast((q.risp.nome||'Il cliente')+(q.risp.d==='ok'?' ha firmato':' ha rifiutato')+' il preventivo n. '+q.num+(n>1?' (e altri '+(n-1)+')':'')+': aprilo per confermare.')}
+  }catch(e){}finally{qlBusy=false}}
+window.pullQuoteSigns=pullQuoteSigns;setInterval(()=>pullQuoteSigns(),24e4);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(()=>pullQuoteSigns(),1800)});setTimeout(()=>pullQuoteSigns(),7000);
 /* lead da fonti esterne (API): chiavi per sorgente, ricezione cifrata, import in Lead */
 const LAURL='https://oebneptbsfxbfwafjhjw.supabase.co/functions/v1/lead-in';
 const b64u=u=>btoa(String.fromCharCode(...u)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -10647,7 +10716,7 @@ function openHelp(){const M=$('mWel'),B=$('wBody');B.textContent='';M.hidden=fal
   const x=h('button','btn lbl');x.type='button';x.innerHTML=ICONS.x+'<span>Chiudi</span>';x.onclick=()=>{M.hidden=true};B.append(x)}
 function openAsk(){if(!WF.askSeen){WF.askSeen=true;saveS();try{paintWel()}catch(e){}}if(window.ASK){ASK.open();return}const s=document.createElement('script');s.src='assistente.js?v=1.35.0';s.onload=()=>ASK.open();s.onerror=()=>toast('Assistente non disponibile senza connessione. Riprova.');document.head.append(s)}
 /* configurazione guidata a schermo intero (setup.js, caricato su richiesta) */
-function openCfg(at){const go=()=>CFG.open(at);if(window.CFG){go();return}const s=document.createElement('script');s.src='setup.js?v=1.78.0';s.onload=go;s.onerror=()=>{toast('Configurazione guidata non disponibile senza connessione. Riprova.');openWel()};document.head.append(s)}
+function openCfg(at){const go=()=>CFG.open(at);if(window.CFG){go();return}const s=document.createElement('script');s.src='setup.js?v=1.79.0';s.onload=go;s.onerror=()=>{toast('Configurazione guidata non disponibile senza connessione. Riprova.');openWel()};document.head.append(s)}
 function closeWel(){$('mWel').hidden=true;try{paintWel()}catch(e){}}
 $('mWel').addEventListener('click',e=>{if(e.target===$('mWel'))closeWel()});
 function openWel(view){const M=$('mWel'),B=$('wBody');B.textContent='';M.hidden=false;
@@ -10839,6 +10908,11 @@ const SB=(()=>{
   state:(h,state)=>js('/rest/v1/consent_links?h=eq.'+encodeURIComponent(h),{method:'PATCH',auth:true,headers:{Prefer:'return=minimal'},json:{state}}),
   del:ids=>ids.length?js('/rest/v1/consent_resp?id=in.('+ids.map(Number).join(',')+')',{method:'DELETE',auth:true,headers:{Prefer:'return=minimal'}}):Promise.resolve(),
   unlink:h=>js('/rest/v1/consent_links?h=eq.'+encodeURIComponent(h),{method:'DELETE',auth:true,headers:{Prefer:'return=minimal'}})};
+ /* firma del preventivo via link: solo testi cifrati e impronta del codice */
+ const quote={
+  add:(h,doc,exp)=>js('/rest/v1/quote_links',{method:'POST',auth:true,headers:{Prefer:'return=minimal'},json:{h,owner:uid(),doc,exp}}),
+  async pull(){return (await js('/rest/v1/quote_links?resp=not.is.null&select=h,resp,resp_at&order=resp_at.asc&limit=100',{auth:true}))||[]},
+  del:h=>js('/rest/v1/quote_links?h=eq.'+encodeURIComponent(h),{method:'DELETE',auth:true,headers:{Prefer:'return=minimal'}})};
  /* lead da fonti esterne: chiavi per sorgente (solo impronta), chiave pubblica per cifrare, coda da ritirare */
  const leadApi={
   pub:jwk=>js('/rest/v1/lead_pub?on_conflict=owner',{method:'POST',auth:true,headers:{Prefer:'resolution=merge-duplicates,return=minimal'},json:{owner:uid(),jwk,upd:new Date().toISOString()}}),
@@ -10863,7 +10937,7 @@ const SB=(()=>{
  const vies=body=>js('/functions/v1/vies-lookup',{method:'POST',auth:true,json:body});
  const csearch=body=>js('/functions/v1/company-search',{method:'POST',auth:true,json:body});
  async function fb(row){await js('/rest/v1/assistant_feedback',{method:'POST',auth:true,headers:{Prefer:'return=minimal'},json:row})}
- return{db,uid,e2e,fb,ai,vies,csearch,usage,push,consent,leadApi,alog,arecent,logoutAll,did,setCap:t=>{capTok=t||''},email:()=>ses&&ses.user?ses.user.email:'',has:()=>!!ses,msg,wipe,
+ return{db,uid,e2e,fb,ai,vies,csearch,usage,push,consent,quote,leadApi,alog,arecent,logoutAll,did,setCap:t=>{capTok=t||''},email:()=>ses&&ses.user?ses.user.email:'',has:()=>!!ses,msg,wipe,
   async signIn(email,password){setSes(await js('/auth/v1/token?grant_type=password',{method:'POST',json:Object.assign({email,password},sec())}))},
   async signUp(email,password){let inv='';try{inv=localStorage.getItem('crm-invite')||''}catch(e){}const j=await js('/auth/v1/signup',{method:'POST',json:Object.assign({email,password},{data:Object.assign({kcrm_terms:{v:LEGAL_V,at:new Date().toISOString()}},inv?{kcrm_inv:inv}:{})},sec())});if(j&&j.access_token){setSes(j);return true}return false},
   recover:email=>js('/auth/v1/recover',{method:'POST',json:Object.assign({email},sec())}),
@@ -11149,6 +11223,7 @@ window.RELEASES=[{major:1,titolo:'Versione 1',intro:'Dalla prima pubblicazione (
 ['1.75.4','L’informativa privacy ha lo stesso testo per email e WhatsApp (completa, con consensi e firma). Anche la copia dei consensi firmati si invia da un solo tasto che chiede se usare email o WhatsApp, con lo stesso testo per i due canali.'],
 ['1.75.5','Consensi e firma: la raccolta si conclude con l’invio della copia al cliente (email, WhatsApp o PDF consegnato). Al posto di «Più tardi» c’è «Annulla», che rimette tutto com’era prima. Una firma raccolta non si può più rimuovere: si può solo rifarla.'],
 ['1.75.6','Invio della copia ai clienti e dell’informativa: l’invio si considera concluso solo quando lo confermi. Email: tocchi «Segna come inviata»; WhatsApp e PDF: rispondi alla domanda «Hai inviato…?» che compare dopo. In una raccolta consensi e firma, Annulla (anche dalla bozza email, con conferma) rimette tutto com’era.'],
+['1.79.0','Firma del preventivo a distanza: dal preventivo, in «Firma a distanza», crei un link personale e lo mandi al cliente per email o WhatsApp. Il cliente apre il link dal telefono, legge il preventivo e lo accetta con la firma sullo schermo oppure lo rifiuta (con un motivo facoltativo). Il contenuto è cifrato e si legge solo con il link. La risposta arriva nell’app: tu confermi, e solo allora il preventivo risulta accettato e l’opportunità può passare a Vinta (o Persa). La firma compare nel PDF.'],
 ['1.78.0','Duplicati: quando crei una nuova scheda cliente e ne esiste già una simile (stesso cognome e nome scritto in modo diverso, azienda simile, partita IVA uguale…), l’app lo segnala prima di salvare e ti lascia scegliere se salvare comunque. Nella conferma di unione, se le due schede hanno lo stesso nome, compare un dato (telefono, email…) per distinguerle.'],
 ['1.77.0','Nuovo «Registro attività» (in Altro): il diario di ogni creazione, modifica (con i campi cambiati, vecchio e nuovo valore) ed eliminazione di clienti, lead, opportunità, prodotti, task e magazzino, con chi e quando, più gli invii privacy. Filtri per persona, tipo e periodo; il diario si sincronizza tra i dispositivi (un collaboratore con visibilità «solo i suoi» vede solo le proprie azioni).'],
 ['1.76.0','Assegnazione ai collaboratori più visibile: nelle liste Clienti, Lead e Opportunità c’è un filtro «Assegnati a» (con collaboratori) e sulle righe compare chi se ne occupa. Anche le opportunità hanno il campo «Assegnato a» (di base quello del cliente).'],
