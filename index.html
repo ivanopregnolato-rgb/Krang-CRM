@@ -5,8 +5,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://accounts.google.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https: data:; frame-src https://maps.google.com https://www.google.com https://accounts.google.com https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'none'; worker-src 'self' blob:; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <!-- © 2026 Ivano Pregnolato. Tutti i diritti riservati. Vietata la copia o la redistribuzione senza consenso scritto. -->
-<script src="boot.js?v=1.79.2"></script>
-<meta name="theme-color" content="#a6dcc8"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="KRANG CRM"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="kcrm-180.png"><meta name="app-version" content="1.79.2|2026-11-15"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="boot.js?v=1.80.0"></script>
+<meta name="theme-color" content="#a6dcc8"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="KRANG CRM"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="kcrm-180.png"><meta name="app-version" content="1.80.0|2026-11-15"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>KRANG CRM</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
@@ -723,7 +723,7 @@ select:not([multiple]),input[type=date],input[type=time],input[type=datetime-loc
 #mSet #tm_K{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}#mSet #tm_K input{width:100%;margin:8px 0;font-size:13px}#mSet #tm_K .btn{margin-top:8px}
 #mSet .tm0{padding:16px 14px;color:var(--muted);font-size:14px}
 
-/* 1.79.2 titolo coerente + lineetta gesture */
+/* 1.80.0 titolo coerente + lineetta gesture */
 [data-lay="b"] #tkList .top h2,[data-lay="b"] #mSet .top h2{font-size:28px;line-height:1.15;letter-spacing:-.02em}
 @media (pointer:coarse){.sheet:not(#cardRev) .top::before,html[data-lay="b"].pg-on .stk::before{content:"";position:absolute;left:50%;top:5px;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--ink);opacity:.32;pointer-events:none}html[data-lay="b"].pg-on .stk{position:relative}}
 
@@ -1016,10 +1016,14 @@ html:not(.rdy) .app{visibility:hidden}
   <div class="f"><label for="st_qc">Condizioni predefinite</label><textarea id="st_qc" rows="4"></textarea><div class="hint">Valgono per i nuovi preventivi; quelli già creati non cambiano.</div></div>
 </div>
 <div class="sp" data-sp="vc" hidden>
-  <div class="hint">Importa i contatti dalla rubrica del telefono come prospect. Nell’app Contatti scegli i contatti (o tutta la rubrica), tocca Condividi e salva il file .vcf in File; poi selezionalo qui. Il file viene letto solo sul tuo dispositivo.</div>
+  <div class="gt lb-only">Importa</div><div class="hint">Importa i contatti dalla rubrica del telefono come prospect. Nell’app Contatti scegli i contatti (o tutta la rubrica), tocca Condividi e salva il file .vcf in File; poi selezionalo qui. Il file viene letto solo sul tuo dispositivo.</div>
   <button class="btn p lbl" id="vc_pick" type="button"><span data-i="download"></span>Scegli il file .vcf</button>
   <input type="file" id="vc_file" accept=".vcf,text/vcard,text/x-vcard,text/directory" hidden>
-  <div id="vc_L" style="margin-top:12px"></div></div>
+  <div id="vc_L" style="margin-top:12px"></div>
+  <div class="gt lb-only" style="margin-top:22px">Esporta in rubrica</div>
+  <div class="hint">Crea un file .vcf con i contatti che ti servono: aprilo sul telefono e scegli «Aggiungi tutti i contatti». Dentro ci sono nome, azienda, ruolo, telefono, email, sito e indirizzo; non le note interne né i dati privacy. Il file resta sul tuo dispositivo.</div>
+  <div class="f"><label for="vc_exw">Cosa esportare</label><select id="vc_exw"><option value="cl">Clienti e prospect</option><option value="ld">Lead</option><option value="all">Clienti, prospect e lead</option></select><div class="hint" id="vc_exn"></div></div>
+  <button class="btn p lbl" id="vc_exgo" type="button"><span data-i="download"></span>Crea il file .vcf</button></div>
 <div class="sp" data-sp="dp" hidden>
   <div id="dp_L"></div><div id="dp_C" hidden></div>
   <div class="f" id="dp_UW"><label>Unioni recenti</label><div id="dp_U"></div></div></div>
@@ -1205,7 +1209,7 @@ html:not(.rdy) .app{visibility:hidden}
     <input type="file" id="wa_file" accept=".txt,.zip,text/plain,application/zip" hidden>
     <div id="waList" style="margin-top:10px"></div>
   </div>
-  <div id="cmCall" hidden><div class="mact"><button class="btn lbl" id="cl_call" type="button"><span data-i="Chiama"></span>Chiama</button><button class="btn lbl" id="cl_reg" type="button"><span data-i="edit"></span>Registra</button></div><div id="callBox" style="margin-top:10px"></div><div id="callList" style="margin-top:10px"></div></div></div>
+  <div id="cmCall" hidden><div class="mact"><button class="btn lbl" id="cl_call" type="button"><span data-i="Chiama"></span>Chiama</button><button class="btn lbl" id="cl_reg" type="button"><span data-i="edit"></span>Registra</button><button class="btn lbl" id="cl_vcf" type="button"><span data-i="user"></span>Salva in rubrica</button></div><div id="callBox" style="margin-top:10px"></div><div id="callList" style="margin-top:10px"></div></div></div>
   <div class="f" id="linkedF" hidden><div id="linked"></div><button class="btn add" id="addOppFor" type="button" aria-label="Nuova opportunità per questo cliente" title="Nuova opportunità per questo cliente"><span data-i="add"></span></button></div>
   <div class="f" id="tkF" hidden></div>
   <div class="btns"><button class="btn d" id="del" hidden style="flex:1 1 0;min-width:0;padding:0" aria-label="Elimina cliente" title="Elimina cliente"><span data-i="trash"></span></button><button class="btn p" id="save" aria-label="Salva cliente" title="Salva cliente" style="flex:9 1 0"><span data-i="check"></span></button></div>
@@ -1256,7 +1260,7 @@ html:not(.rdy) .app{visibility:hidden}
     <div id="l_msgs" style="margin-top:10px"></div></div>
   <div id="l_cmWa" hidden><div class="mact"><button class="btn lbl" id="l_wa" type="button"><span data-i="WhatsApp"></span>Scrivi</button><button class="btn lbl" id="l_regwa" type="button"><span data-i="edit"></span>Registra</button><button class="btn lbl" id="l_wimp" type="button"><span data-i="carico"></span>Importa</button></div>
     <div id="l_waList" style="margin-top:10px"></div></div>
-  <div id="l_cmCall" hidden><div class="mact"><button class="btn lbl" id="l_call" type="button"><span data-i="Chiama"></span>Chiama</button><button class="btn lbl" id="l_regcall" type="button"><span data-i="edit"></span>Registra</button></div><div id="l_callBox" style="margin-top:10px"></div><div id="l_callList" style="margin-top:10px"></div></div>
+  <div id="l_cmCall" hidden><div class="mact"><button class="btn lbl" id="l_call" type="button"><span data-i="Chiama"></span>Chiama</button><button class="btn lbl" id="l_regcall" type="button"><span data-i="edit"></span>Registra</button><button class="btn lbl" id="l_vcf" type="button"><span data-i="user"></span>Salva in rubrica</button></div><div id="l_callBox" style="margin-top:10px"></div><div id="l_callList" style="margin-top:10px"></div></div>
 <span id="l_msgN" hidden></span><span id="l_msgW" hidden></span>
 </div>
   <button class="btn p lbl" id="l_conv" type="button" style="width:100%;margin-top:8px"><span data-i="check"></span> Converti in prospect</button>
@@ -1287,6 +1291,6 @@ html:not(.rdy) .app{visibility:hidden}
 </div>
   <div class="btns"><button class="btn d" id="oDel" type="button" hidden style="flex:1 1 0;min-width:0;padding:0" aria-label="Elimina opportunità" title="Elimina opportunità"><span data-i="trash"></span></button><button class="btn p" id="oSave" type="button" style="flex:9 1 0" aria-label="Salva opportunità" title="Salva opportunità"><span data-i="check"></span></button></div>
 </div></div>
-<script src="app.js?v=1.79.2"></script>
+<script src="app.js?v=1.80.0"></script>
 </body>
 </html>

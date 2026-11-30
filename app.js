@@ -9201,6 +9201,7 @@ function openCallManual(rec,isLead){callCur={rec,lead:isLead,t0:Date.now(),es:'o
   $('cl_dtw').hidden=false;$('cl_dt').value=localDT();setErr('cl_dt','');$('cl_dur').value='5';$('cl_nota').value='';$('cl_ric').value='';setErr('cl_dur','');paintCallEs();paintCallRq();$('mCall').hidden=false}
 $('cl_call').onclick=()=>{const c=editing;if(c&&c.telefono)launch('tel:'+telHref(c),c.telefono,c)};
 $('cl_reg').onclick=()=>{if(editing)openCallManual(editing,false)};
+$('cl_vcf').onclick=()=>vcOne(editing);$('l_vcf').onclick=()=>vcOne(lCur);
 $('l_call').onclick=()=>{const l=lCur;if(l&&l.telefono)launch('tel:'+telHref(l),l.telefono,l)};
 $('l_regcall').onclick=()=>{if(lCur)openCallManual(lCur,true)};
 function delCall(rec,k,isLead){askConfirm('Eliminare questa chiamata dal registro?','trash','Elimina',()=>{rec.calls=(rec.calls||[]).filter(x=>x.id!==k.id);
@@ -9674,7 +9675,7 @@ const SPG=[['La tua azienda',[['az','building','Profilo azienda',()=>S.azienda||
  ['Notifiche',[['nt','clock','Notifiche push',()=>(typeof pushLabel==='function'?pushLabel():'')]]],
  ['Comunicazione',[['em','Scrivi','Email',()=>S.replyTo||'Mittente, firma e contatto'],['wa','WhatsApp','WhatsApp',()=>'Messaggi rapidi e paese dei numeri'],['al','clip','Allegati e brochure',()=>'Listino e brochure per le risposte ai lead']]],
  ['Vendite',[['pr','doc','Preventivi',()=>'Validità '+S.qValid+' giorni e condizioni'],['ld','target','Lead',()=>'Pulizia automatica dei lead']]],
- ['Dati e privacy',[['sc','user','Accesso e sicurezza',()=>LOCK.on?'Biometria attiva':'Blocco non attivo'],['pv','shield','Privacy e conservazione',()=>'Durate di conservazione e revisione'],['vc','user','Importa dalla rubrica',()=>'Da un file contatti (.vcf)'],['dp','users','Anagrafiche duplicate',()=>'Trova e unisci le schede doppie'],['bk','download','Backup, accessi ed esempi',()=>'Esporta, importa, persone e dati di prova']]]];
+ ['Dati e privacy',[['sc','user','Accesso e sicurezza',()=>LOCK.on?'Biometria attiva':'Blocco non attivo'],['pv','shield','Privacy e conservazione',()=>'Durate di conservazione e revisione'],['vc','user','Rubrica: importa ed esporta',()=>'File contatti (.vcf)'],['dp','users','Anagrafiche duplicate',()=>'Trova e unisci le schede doppie'],['bk','download','Backup, accessi ed esempi',()=>'Esporta, importa, persone e dati di prova']]]];
 const SPN={};SPG.forEach(g=>g[1].forEach(r=>SPN[r[0]]=r[2]));
 (()=>{const cl=document.querySelector('#mSet .sp[data-sp=cl]'),k=[...cl.children],bk=h('div','sp');bk.dataset.sp='bk';bk.hidden=true;k.slice(1).forEach(e=>bk.append(e));cl.after(bk)})();
 let spCur=null;
@@ -9745,7 +9746,7 @@ setTimeout(()=>{try{infSync()}catch(e){}},3000);
 const COLH=new Set(['em','wa','al','pr','ld','pv','bk','us']);
 const colRow=k=>{try{return SB.e2e.isCollab()&&COLH.has(k)}catch(e){return false}};
 function paintHub(){const H=$('stHub');H.textContent='';SPG.forEach(([t,rows])=>{rows=rows.filter(r=>{try{if(colRow(r[0]))return false;return !(r[4]&&r[4]())}catch(e){return true}});if(!rows.length)return;const g=h('div','shg'),l=h('div','sl');g.append(h('h3','',t),l);rows.forEach(([k,ic,nm,sm])=>{const b=h('button','shr');b.type='button';const i=h('span','ic');i.innerHTML=ICONS[ic]||'';const tx=h('div','tx');let sub='';try{sub=sm()}catch(e){}tx.append(h('b','',nm),h('span','',sub));const c=h('span','ch');c.innerHTML=ICONS.chevR;b.append(i,tx,c);b.onclick=()=>setSp(k);l.append(b)});H.append(g)})}
-function setSp(k){try{laHide()}catch(e){}if(k==='in')try{instPaint()}catch(e){}if(k==='nt')try{ntPaint()}catch(e){}if(k==='pv')try{paintInf()}catch(e){}if(k==='vc'){try{vcReset()}catch(e){}}if(k==='dp'){dpCur=null;try{dpPaint()}catch(e){}}spCur=k||null;document.querySelectorAll('#mSet .sp').forEach(e=>e.hidden=e.dataset.sp!==k);$('stHub').hidden=!!k;if(!k)paintHub();if(k==='sc')try{paintLock()}catch(e){}if(k==='tm')try{paintTeam()}catch(e){}if(k==='az')try{lockAz()}catch(e){}$('stTitle').textContent=k?SPN[k]:'Impostazioni';$('stBack').setAttribute('aria-label',k?'Indietro':'Chiudi');const sh=$('mSet');if(sh)sh.scrollTop=0}
+function setSp(k){try{laHide()}catch(e){}if(k==='in')try{instPaint()}catch(e){}if(k==='nt')try{ntPaint()}catch(e){}if(k==='pv')try{paintInf()}catch(e){}if(k==='vc'){try{vcReset();vcExPaint()}catch(e){}}if(k==='dp'){dpCur=null;try{dpPaint()}catch(e){}}spCur=k||null;document.querySelectorAll('#mSet .sp').forEach(e=>e.hidden=e.dataset.sp!==k);$('stHub').hidden=!!k;if(!k)paintHub();if(k==='sc')try{paintLock()}catch(e){}if(k==='tm')try{paintTeam()}catch(e){}if(k==='az')try{lockAz()}catch(e){}$('stTitle').textContent=k?SPN[k]:'Impostazioni';$('stBack').setAttribute('aria-label',k?'Indietro':'Chiudi');const sh=$('mSet');if(sh)sh.scrollTop=0}
 
 document.querySelectorAll('#tabs [data-i=inbox]').forEach(e=>e.innerHTML=ICONS.inbox);
 /* ===== motivi per record: chip + ordinamento per priorità ===== */
@@ -10715,7 +10716,7 @@ function openHelp(){const M=$('mWel'),B=$('wBody');B.textContent='';M.hidden=fal
   const x=h('button','btn lbl');x.type='button';x.innerHTML=ICONS.x+'<span>Chiudi</span>';x.onclick=()=>{M.hidden=true};B.append(x)}
 function openAsk(){if(!WF.askSeen){WF.askSeen=true;saveS();try{paintWel()}catch(e){}}if(window.ASK){ASK.open();return}const s=document.createElement('script');s.src='assistente.js?v=1.35.0';s.onload=()=>ASK.open();s.onerror=()=>toast('Assistente non disponibile senza connessione. Riprova.');document.head.append(s)}
 /* configurazione guidata a schermo intero (setup.js, caricato su richiesta) */
-function openCfg(at){const go=()=>CFG.open(at);if(window.CFG){go();return}const s=document.createElement('script');s.src='setup.js?v=1.79.2';s.onload=go;s.onerror=()=>{toast('Configurazione guidata non disponibile senza connessione. Riprova.');openWel()};document.head.append(s)}
+function openCfg(at){const go=()=>CFG.open(at);if(window.CFG){go();return}const s=document.createElement('script');s.src='setup.js?v=1.80.0';s.onload=go;s.onerror=()=>{toast('Configurazione guidata non disponibile senza connessione. Riprova.');openWel()};document.head.append(s)}
 function closeWel(){$('mWel').hidden=true;try{paintWel()}catch(e){}}
 $('mWel').addEventListener('click',e=>{if(e.target===$('mWel'))closeWel()});
 function openWel(view){const M=$('mWel'),B=$('wBody');B.textContent='';M.hidden=false;
@@ -11222,6 +11223,7 @@ window.RELEASES=[{major:1,titolo:'Versione 1',intro:'Dalla prima pubblicazione (
 ['1.75.4','L’informativa privacy ha lo stesso testo per email e WhatsApp (completa, con consensi e firma). Anche la copia dei consensi firmati si invia da un solo tasto che chiede se usare email o WhatsApp, con lo stesso testo per i due canali.'],
 ['1.75.5','Consensi e firma: la raccolta si conclude con l’invio della copia al cliente (email, WhatsApp o PDF consegnato). Al posto di «Più tardi» c’è «Annulla», che rimette tutto com’era prima. Una firma raccolta non si può più rimuovere: si può solo rifarla.'],
 ['1.75.6','Invio della copia ai clienti e dell’informativa: l’invio si considera concluso solo quando lo confermi. Email: tocchi «Segna come inviata»; WhatsApp e PDF: rispondi alla domanda «Hai inviato…?» che compare dopo. In una raccolta consensi e firma, Annulla (anche dalla bozza email, con conferma) rimette tutto com’era.'],
+['1.80.0','Rubrica: dalla scheda di un cliente o di un lead, tocca «Salva in rubrica» (nella sezione Chiama) per aggiungerlo ai contatti del telefono in due tocchi. In Altro → Impostazioni → Dati e privacy → «Rubrica: importa ed esporta» trovi anche l’esportazione di massa: crei un unico file .vcf con clienti, prospect e/o lead. Non includono note interne né dati privacy.'],
 ['1.79.2','Home: quando un cliente firma o rifiuta un preventivo con il link compare subito tra le cose da fare, in alto, con un tocco per aprirlo e confermare.'],
 ['1.79.1','Preventivo più chiaro: in fondo trovi una sezione «Accettazione e invio» con tre strade numerate: 1 firma ora con il cliente presente, 2 firma a distanza con un link, 3 invio senza firma (PDF, email, WhatsApp). Il motivo di un rifiuto ricevuto dal cliente ora si legge bene. Sotto «Condizioni» e «Note per il cliente» c’è una spiegazione di cosa sono e dove compaiono.'],
 ['1.79.0','Firma del preventivo a distanza: dal preventivo, in «Firma a distanza», crei un link personale e lo mandi al cliente per email o WhatsApp. Il cliente apre il link dal telefono, legge il preventivo e lo accetta con la firma sullo schermo oppure lo rifiuta (con un motivo facoltativo). Il contenuto è cifrato e si legge solo con il link. La risposta arriva nell’app: tu confermi, e solo allora il preventivo risulta accettato e l’opportunità può passare a Vinta (o Persa). La firma compare nel PDF.'],
@@ -11790,6 +11792,28 @@ function dpBan(c){const B=$('dupBan');if(!B)return;B.textContent='';B.hidden=tru
 {const _os=openSheet;openSheet=function(c){const r=_os.apply(this,arguments);try{dpBan(c)}catch(e){}return r}}
 document.addEventListener('change',e=>{if(e.target&&(e.target.id==='p_later'||e.target.id==='p_inf'))try{setErr('p_later','')}catch(x){}});
 
+
+/* ===== Salva in rubrica / esporta contatti (.vcf) (1.80.0) ===== */
+const vcE=v=>String(v==null?'':v).replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,');
+const vcFold=l=>{const o=[];let s=l;while(s.length>74){o.push(s.slice(0,74));s=' '+s.slice(74)}o.push(s);return o.join('\r\n')};
+function vcCard(c){const co=c.tipo==='azienda'||(!c.nome&&!c.cognome),L=['BEGIN:VCARD','VERSION:3.0'],fn=fullName(c);
+  L.push('N:'+(co?vcE(c.azienda||fn)+';;;;':vcE(c.cognome||'')+';'+vcE(c.nome||'')+';;;'),'FN:'+vcE(fn));
+  if(c.azienda&&!co)L.push('ORG:'+vcE(c.azienda));else if(co&&c.azienda)L.push('ORG:'+vcE(c.azienda));
+  if(c.ruolo)L.push('TITLE:'+vcE(c.ruolo));
+  if(c.telefono){let t='';try{t=telHref(c)}catch(e){t=c.telefono}L.push('TEL;TYPE=CELL:'+t)}
+  if(c.email)L.push('EMAIL;TYPE=INTERNET:'+vcE(c.email));
+  if(c.sito)L.push('URL:'+(/^https?:\/\//i.test(c.sito)?c.sito:'https://'+c.sito));
+  if(c.indirizzo)L.push('ADR;TYPE=WORK:;;'+vcE(c.indirizzo)+';;;;');
+  if(/^\d{4}-\d\d-\d\d$/.test(c.nascita||''))L.push('BDAY:'+c.nascita);
+  L.push('END:VCARD');return L.map(vcFold).join('\r\n')+'\r\n'}
+async function vcfSave(name,text,msg){
+  try{const f=new File([text],name,{type:'text/vcard'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return}}catch(e){if(e&&e.name==='AbortError')return}
+  const u=URL.createObjectURL(new Blob([text],{type:'text/vcard'})),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4e4);toast(msg||'Apri il file scaricato e scegli «Aggiungi ai contatti».')}
+function vcOne(c){if(!c)return;if(!c.telefono&&!c.email){toast('Aggiungi almeno un telefono o un’email per salvarlo in rubrica.');return}
+  const n=(fullName(c).replace(/[^\p{L}\p{N}]+/g,'_').replace(/^_+|_+$/g,'')||'contatto').slice(0,40);vcfSave(n+'.vcf',vcCard(c))}
+function vcExList(){const w=($('vc_exw')||{}).value||'cl';const L=[];if(w!=='ld')(clients||[]).forEach(c=>L.push(c));if(w!=='cl')(typeof leads!=='undefined'?leads:[]).filter(l=>l.stato!=='scartato').forEach(l=>L.push(l));return L.filter(c=>c.telefono||c.email)}
+function vcExPaint(){const n=vcExList().length,e=$('vc_exn');if(e)e.textContent=n?n+' contatti con telefono o email.':'Nessun contatto da esportare.';const b=$('vc_exgo');if(b)b.disabled=!n}
+$('vc_exw').onchange=vcExPaint;$('vc_exgo').onclick=()=>{const L=vcExList();if(!L.length)return;vcfSave('contatti-krang-'+ymd()+'.vcf',L.map(vcCard).join(''),L.length+' contatti pronti: apri il file e scegli «Aggiungi tutti i contatti».')};
 /* ===== Import dalla rubrica (.vcf) (1.38) ===== */
 let vcRows=[];const VCK='crm-vcf-v1',VCD=3*864e5;
 function vcSave(){try{if(vcRows.length)localStorage.setItem(VCK,JSON.stringify({t:vcT||Date.now(),rows:vcRows}));else localStorage.removeItem(VCK)}catch(e){}}
