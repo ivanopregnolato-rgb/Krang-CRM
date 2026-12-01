@@ -5,8 +5,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://accounts.google.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https: data:; frame-src https://maps.google.com https://www.google.com https://accounts.google.com https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'none'; worker-src 'self' blob:; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <!-- © 2026 Ivano Pregnolato. Tutti i diritti riservati. Vietata la copia o la redistribuzione senza consenso scritto. -->
-<script src="boot.js?v=1.80.4"></script>
-<meta name="theme-color" content="#a6dcc8"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="KRANG CRM"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="kcrm-180.png"><meta name="app-version" content="1.80.4|2026-11-15"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="boot.js?v=1.80.5"></script>
+<meta name="theme-color" content="#a6dcc8"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="KRANG CRM"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="kcrm-180.png"><meta name="app-version" content="1.80.5|2026-11-15"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>KRANG CRM</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
@@ -34,7 +34,7 @@ html{scroll-padding-top:0}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.4}
-button,input,textarea{font:inherit;color:inherit}
+button,input,textarea,select{font:inherit;color:inherit}
 .app{max-width:560px;margin:0 auto;min-height:100vh;padding:0 16px 40px}
 header{display:contents}
 #q{margin-bottom:12px}
@@ -241,7 +241,7 @@ html.sh-open,html.sh-open body{overflow:hidden;overscroll-behavior:none}
 .top h2{margin:0;font-size:22px;font-weight:800}
 .wcard{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--lilac);border:0;border-radius:18px;padding:12px 14px;margin:0 0 12px;color:#2d2b55;font:inherit;cursor:pointer;min-height:64px}.wcard .ic{width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.65);display:grid;place-items:center;flex:none}.wcard .ic svg{width:20px;height:20px}.wcard .tx{flex:1;min-width:0}.wcard .tx b{display:block;font-size:15px}.wcard .tx span{display:block;font-size:13px;opacity:.8}.wcard .wx{width:32px;height:32px;display:grid;place-items:center;flex:none;border-radius:50%}.wcard .wx svg{width:16px;height:16px}.wbar{height:6px;border-radius:99px;background:rgba(45,43,85,.15);margin-top:7px;overflow:hidden}.wbar i{display:block;height:100%;border-radius:99px;background:#2d2b55}
 #mWel{z-index:25}#mWel .box{max-width:400px}#wBody h3{margin:0 0 6px;font-size:20px}#wBody .wsub{margin:0 0 12px;color:var(--muted);font-weight:400;font-size:14px}#wBody .shg .sl{margin:12px 0}.wlr .tx span{white-space:normal!important}.shr .ic.ok{background:#b5ebc0}.wtx{margin:0 0 10px;font-size:14px;line-height:1.45;font-weight:400}.wtx b{font-weight:700}
-.clEs{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}.clEs button{border:1.5px solid var(--out);background:var(--surface);border-radius:999px;padding:9px 13px;font:inherit;font-size:14px;color:inherit;cursor:pointer}.clEs button.on{background:#b5ebc0;border-color:#2d2b55;font-weight:700}#mCall{z-index:25}
+.clEs{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}.clEs button{border:1.5px solid var(--out);background:var(--surface);border-radius:999px;padding:9px 13px;font:inherit;font-size:14px;color:inherit;cursor:pointer}.clEs button.on{background:#b5ebc0;border-color:#2d2b55;font-weight:700;color:#2d2b55}#mCall{z-index:25}
 .modal{position:fixed;inset:0;background:rgba(15,20,35,.5);display:grid;place-items:center;padding:20px;z-index:20}
 .crPh{display:flex;gap:8px;overflow-x:auto;margin:4px 0 8px}.crThumb{height:84px;border-radius:10px;border:1px solid var(--out);object-fit:cover}.crH{margin:18px 0 4px;font-size:16px}
 .crRow{position:relative;margin:7px 0}.crRow input,.crRow textarea{padding-top:10px;padding-bottom:10px}.crRow.hi input,.crRow.hi textarea{outline:2px dashed var(--accent);background:var(--surface)}.crRow.unk label::after{content:" · da verificare";color:#b26a00;font-weight:600}
@@ -452,7 +452,7 @@ html.sh-open,html.sh-open body{overflow:hidden;overscroll-behavior:none}
 .tp-chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 8px}
 .tp-chips button{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--out);background:var(--surface);color:var(--ink);border-radius:999px;height:34px;padding:0 10px;font:inherit;font-size:13px;cursor:pointer}
 .tp-chips button svg{width:16px;height:16px}
-.tp-chips button:not(.on){opacity:.45}
+.tp-chips button:not(.on){opacity:.75}
 .tp-mo{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:12px 0 4px}
 .tp-it{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;position:relative;padding:0 0 12px;cursor:pointer}
 .tp-it:before{content:"";position:absolute;left:14px;top:30px;bottom:0;width:2px;background:var(--line)}
@@ -499,7 +499,7 @@ html:not([data-lay="b"]) .lb-only{display:none!important}
 [data-lay="b"] :is(#hTodo,#hWatch):empty{display:none}
 [data-lay="b"] :is(#hTodo,#hWatch) .qrow{margin:0;border:0;border-top:1px solid var(--line);border-radius:0;min-height:64px;background:none}
 [data-lay="b"] :is(#hTodo,#hWatch) .qrow:first-child{border-top:0}
-[data-lay="b"] #hDoH button.lnk{color:#4fc3ff}
+[data-lay="b"] #hDoH button.lnk{color:var(--ink);text-decoration:underline}
 [data-lay="b"] .wcard{background:none!important;border:1.5px dashed var(--line)!important;color:var(--ink)!important;padding:8px 12px;min-height:56px}
 [data-lay="b"] .wcard .tx{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;color:var(--ink)}
 [data-lay="b"] .wcard .tx span{color:var(--muted)!important}[data-lay="b"] .wcard .tx span::before{content:"· "}
@@ -644,7 +644,7 @@ html:not([data-lay="b"]) .lb-only{display:none!important}
 [data-lay="b"] #moreView .chv{display:block;flex:none;margin-left:auto;color:var(--muted)}[data-lay="b"] #moreView .chv svg{width:22px;height:22px}
 /* fase selezionata ben visibile */
 [data-lay="b"] :is(#o_fasi,#oFilt)>button{border:3px solid transparent}
-[data-lay="b"] :is(#o_fasi,#oFilt)>button:not(.on){opacity:.65}
+[data-lay="b"] :is(#o_fasi,#oFilt)>button:not(.on){opacity:.85}
 [data-lay="b"] :is(#o_fasi,#oFilt)>button.on{border-color:#ffa24d!important;opacity:1;box-shadow:0 0 0 3px rgba(255,162,77,.25);font-weight:800}
 /* preventivo come l'opportunità */
 [data-lay="b"] :is(#sheet,#lSheet,#oSheet,#qSheet){bottom:calc(64px + var(--sbt))}
@@ -656,7 +656,7 @@ html:not([data-lay="b"]) .lb-only{display:none!important}
 [data-lay="b"] #qSheet .tri{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 [data-lay="b"] #qSheet .tri .btn svg{color:#ffa24d}
 [data-lay="b"] #q_stato>button{border:3px solid transparent}
-[data-lay="b"] #q_stato>button:not(.on){opacity:.65}
+[data-lay="b"] #q_stato>button:not(.on){opacity:.85}
 [data-lay="b"] #q_stato>button.on{border-color:#ffa24d!important;opacity:1;box-shadow:0 0 0 3px rgba(255,162,77,.25);font-weight:800}
 [data-lay="b"] #tabs button{font-size:11px;letter-spacing:-.01em;padding:0 1px}
 [data-lay="b"] #tkList .tkx{border-radius:16px}
@@ -723,7 +723,13 @@ select:not([multiple]),input[type=date],input[type=time],input[type=datetime-loc
 #mSet #tm_K{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}#mSet #tm_K input{width:100%;margin:8px 0;font-size:13px}#mSet #tm_K .btn{margin-top:8px}
 #mSet .tm0{padding:16px 14px;color:var(--muted);font-size:14px}
 
-/* 1.80.4 titolo coerente + lineetta gesture */
+/* 1.80.5 uniformita: placeholder, focus da tastiera, select coerenti */
+::placeholder{color:var(--muted);opacity:1}
+:is(button,a,input,select,textarea,summary):focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.amenu button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+select{font-size:inherit}
+
+/* 1.80.5 titolo coerente + lineetta gesture */
 [data-lay="b"] #tkList .top h2,[data-lay="b"] #mSet .top h2{font-size:28px;line-height:1.15;letter-spacing:-.02em}
 @media (pointer:coarse){.sheet:not(#cardRev) .top::before,html[data-lay="b"].pg-on .stk::before{content:"";position:absolute;left:50%;top:5px;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--ink);opacity:.32;pointer-events:none}html[data-lay="b"].pg-on .stk{position:relative}}
 
@@ -1291,6 +1297,6 @@ html:not(.rdy) .app{visibility:hidden}
 </div>
   <div class="btns"><button class="btn d" id="oDel" type="button" hidden style="flex:1 1 0;min-width:0;padding:0" aria-label="Elimina opportunità" title="Elimina opportunità"><span data-i="trash"></span></button><button class="btn p" id="oSave" type="button" style="flex:9 1 0" aria-label="Salva opportunità" title="Salva opportunità"><span data-i="check"></span></button></div>
 </div></div>
-<script src="app.js?v=1.80.4"></script>
+<script src="app.js?v=1.80.5"></script>
 </body>
 </html>
