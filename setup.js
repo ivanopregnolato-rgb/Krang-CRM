@@ -235,7 +235,7 @@ function close(){clearInterval(tick);if(root){root.remove();root=null}}
 function build(){
   const st=document.getElementById('cfgCss')||E('style');st.id='cfgCss';st.textContent=css;document.head.append(st);
   root=E('div');root.id='mCfg';root.setAttribute('role','dialog');root.setAttribute('aria-label','Configurazione guidata');
-  root.innerHTML='<div class="cfg-box"><div class="cfg-top"><small></small><div class="bar"><i></i></div><button class="cfg-x" type="button">Esci</button></div><div class="cfg-main"><div class="cfg-in"></div></div><div class="cfg-foot"><div class="cfg-fi"><button class="btn lbl" id="cfgBack" type="button"></button><button class="btn p lbl" id="cfgNext" type="button"></button></div><button class="cfg-skip" type="button">Salta questo passo</button></div></div>';
+  root.innerHTML='<div class="cfg-box"><div class="cfg-top"><small></small><div class="bar"><i></i></div><button class="cfg-x" type="button">Chiudi</button></div><div class="cfg-main"><div class="cfg-in"></div></div><div class="cfg-foot"><div class="cfg-fi"><button class="btn lbl" id="cfgBack" type="button"></button><button class="btn p lbl" id="cfgNext" type="button"></button></div><button class="cfg-skip" type="button">Salta questo passo</button></div></div>';
   {const w=E('p','cfg-why');w.hidden=true;w.setAttribute('role','status');const f=root.querySelector('.cfg-fi');f.parentNode.insertBefore(w,f.nextSibling)}
   root.querySelector('#cfgBack').innerHTML=ICONS.back+'<span>Indietro</span>';
   root.querySelector('#cfgNext').innerHTML='<span>Avanti</span>'+ICONS.chevR;
