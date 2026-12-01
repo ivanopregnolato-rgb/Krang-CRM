@@ -1,0 +1,30 @@
+const {chromium}=require('playwright');const fs=require('fs');
+const OUT='/tmp/man2/shots';
+(async()=>{const b=await chromium.launch();const c=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,locale:'it-IT'});const p=await c.newPage();const er=[];p.on('pageerror',e=>er.push(e.message));
+await c.route('https://oebneptbsfxbfwafjhjw.supabase.co/**',r=>r.fulfill({status:404,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{}'}));
+await p.addInitScript(()=>{try{localStorage.setItem('crm-settings-v1',JSON.stringify({welcomeSeen:true,cfgDone:true,azienda:'Cantina Esempio Srl',nome:'Ivano'}))}catch(e){}});
+const res={};
+const W=ms=>p.waitForTimeout(ms);
+const ev=(f,a)=>p.evaluate(f,a);
+async function rect(sel){try{const l=p.locator(sel).first();const bb=await l.boundingBox({timeout:600});return bb?{x:Math.round(bb.x),y:Math.round(bb.y),w:Math.round(bb.width),h:Math.round(bb.height)}:null}catch(e){return null}}
+async function shot(name,setup,btns){try{await setup()}catch(e){console.log('setup fail',name,e.message.slice(0,100))}
+ await ev(()=>{document.querySelectorAll('.toast,#toast').forEach(t=>{t.style.display='none'})});await W(350);
+ await p.screenshot({path:`${OUT}/${name}.png`});const r={};for(const [k,s] of Object.entries(btns||{})){r[k]=await rect(s)}res[name]=r;console.log(name,JSON.stringify(r).slice(0,200))}
+const closeAll=async()=>{await ev(()=>{['sheet','lSheet','oSheet','qSheet','pSheet','mSet','rvSheet','regSh','tkSh'].forEach(i=>{const e=document.getElementById(i);if(e)e.hidden=true});document.querySelectorAll('.modal').forEach(m=>m.hidden=true);document.querySelectorAll('.sheet').forEach(m=>m.hidden=true)})};
+await p.goto('http://localhost:8792/');await W(900);
+await ev(()=>{document.getElementById('authScr')&&(document.getElementById('authScr').hidden=true);document.documentElement.classList.remove('noauth');document.getElementById('st_exAdd').click()});await W(500);
+await ev(()=>{window.toast=()=>{}});
+
+
+const hideAll=async()=>{await ev(()=>{document.querySelectorAll('.sheet,.modal').forEach(m=>{m.hidden=true})})};
+await shot('stat',async()=>{await ev(()=>{setTab('more');document.querySelector('#appMenu [data-m=an]').click()})},{eng:'button:has-text("Engagement")'});
+await hideAll();await ev(()=>setTab('home'));
+await shot('mkt',async()=>{await ev(()=>{setTab('more');document.querySelector('#appMenu [data-m=mkt]').click()})},{camp:'button:has-text("Campagne")'});
+await hideAll();await ev(()=>setTab('home'));
+await shot('help',async()=>{await ev(()=>{setTab('more');document.querySelector('#appMenu [data-m=help]').click()})},{ass:'#appMenu >> text=Assistente'});
+await hideAll();await ev(()=>setTab('home'));
+await shot('prod_mag',async()=>{await ev(()=>{setTab('prod');[...document.querySelectorAll('#prodView button')].find(b=>/Magazzino/.test(b.textContent)).click()})},{});
+console.log(await ev(()=>[...document.querySelectorAll('#prodView button')].slice(0,14).map(b=>(b.getAttribute('aria-label')||b.title||b.textContent).trim().slice(0,20)+'|'+Math.round(b.getBoundingClientRect().x)+','+Math.round(b.getBoundingClientRect().y))));
+fs.writeFileSync(OUT+'/rects5.json',JSON.stringify(res));
+
+await b.close();console.log(er)})();

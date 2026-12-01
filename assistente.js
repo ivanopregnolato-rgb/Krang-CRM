@@ -128,7 +128,22 @@ const KB=[
 {t:'Conservazione dei dati e informativa',k:'conservazione dati mesi durata cancellare automaticamente privacy retention fiscali contrattuali profilazione messaggi informativa modificare modifica testo storico versioni garante validità',
  a:'In Impostazioni → Privacy e conservazione imposti i mesi di conservazione per categoria (dati contrattuali e fiscali, contatti senza contratto, consensi di marketing, profilazione, messaggi registrati). Sono valori indicativi: fai verificare a un consulente o al DPO. Nella stessa pagina trovi l’informativa privacy: puoi leggerla e modificarla se il testo proposto non è corretto. Ogni modifica crea una nuova versione, e lo storico mostra il periodo di validità di ciascuna e a quanti clienti è stata fornita.',go:['Vai a Privacy e conservazione','set:pv']},
 {t:'Versione e aggiornamenti',i:['32-info'],k:'versione aggiornare aggiornamento info novita ultima versione app aggiornata',
- a:'L’app si aggiorna da sola quando la riapri con connessione. La versione installata si legge in Altro → Info.',go:['Apri Info','info']}
+ a:'L’app si aggiorna da sola quando la riapri con connessione. La versione installata si legge in Altro → Info.',go:['Apri Info','info']},
+{t:'Mappa dell’app: dove trovo le sezioni',i:['03-menu'],k:'mappa app dove trovo sezioni menu barra in basso schermate struttura navigare muoversi voce cercare funzione dove si trova',
+ a:'In basso c’è la barra con cinque voci: Home, Clienti, Lead, Opportunità e Altro. Tutto il resto sta in Altro.',
+ s:['Home: cosa fare oggi, task e numeri delle vendite.','Clienti: rubrica, scheda cliente e nuovo cliente.','Lead: richieste da valutare.','Opportunità: trattative, prodotti e preventivi.','Altro: Task, Statistiche, Marketing, Registro, Prodotti, Impostazioni, Aiuto e Info.']},
+{t:'Dove trovo Task, Statistiche, Marketing, Registro e Prodotti',i:['03-menu'],k:'dove task statistiche marketing registro prodotti catalogo listini magazzino altro menu attivita campagne funnel',
+ a:'Si trovano tutte nella scheda Altro, in basso a destra.',
+ s:['Task: elenco dei task aperti e svolti, anche da Home con «Tutti i task».','Statistiche: funnel da lead a cliente, opportunità, vendite ed Engagement.','Marketing: segmenti e campagne verso i clienti con consenso.','Registro: chi ha fatto cosa e quando, con filtri.','Prodotti: catalogo, listini e magazzino.']},
+{t:'Dove trovo le Impostazioni',i:['29-impostazioni'],k:'dove impostazioni opzioni configurare profilo azienda collaboratori account email whatsapp allegati preventivi lead privacy rubrica duplicati backup aspetto notifiche',
+ a:'Le Impostazioni si aprono da Altro → Impostazioni. Le prime voci sono Profilo azienda, Collaboratori e Account; scorrendo trovi Email, WhatsApp, Allegati, Preventivi, Lead, Privacy, Rubrica, Duplicati e Backup.',
+ s:['Profilo azienda: logo, nome, P.IVA e contatti che compaiono su preventivi e documenti.','Collaboratori: inviti e cosa vede ciascuno.','Account: sincronizzazione cifrata, accessi recenti, esci e cancella account.','Rubrica: importa ed esporta contatti vCard.']},
+{t:'Dove trovo la scheda del cliente e le sue schede',i:['05-cliente-dati'],k:'dove scheda cliente riepilogo dati privacy storico opportunita task email chiamata whatsapp schede scorrere aprire cliente',
+ a:'Apri Clienti e tocca una riga. In alto scorri le schede: Riepilogo, Dati, Privacy, Storico, Opportunità e Task.',
+ s:['Dati: anagrafica modificabile, salva nella rubrica ed elimina cliente.','Privacy: informativa e consensi (GDPR).','Storico: chiamate, email e WhatsApp, da cui puoi anche scrivere o registrare.']},
+{t:'Dove trovo il preventivo e la firma',i:['36-preventivo'],k:'dove preventivo firma accettazione link pdf prodotti opportunita firmare cliente distanza dispositivo',
+ a:'Il preventivo nasce dentro un’opportunità: apri Opportunità, tocca la trattativa e vai su Prodotti e preventivi.',
+ s:['Aggiungi le righe dal catalogo o libere.','Tocca «Nuovo preventivo» e controlla righe, IVA e totali.','In fondo scegli come farlo accettare: «Firma ora» col cliente presente, link per la firma a distanza, oppure PDF o email senza firma.']}
 ];
 const STOP=new Set('il lo la i gli le un uno una di a da in con su per tra fra e o ma che chi come posso puoi si mi ti ci ho hai devo del dello della dei degli delle dal dalla dai dalle al allo alla ai agli alle nel nella nei nelle sul sulla sui non e è cosa quale quali quando dove perche mio mia miei mie tuo tua anche piu più molto poi solo se ora qui qua c l d è sono vorrei voglio vuole puo può possibile modo dove-si cosi'.split(' '));
 const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 ]+/g,' ');
