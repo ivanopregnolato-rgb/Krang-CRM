@@ -9671,13 +9671,13 @@ $('st_broFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';i
   paintBro();toast(msg)};
 $('st_broDel').onclick=()=>{S.brochure=null;saveS();paintBro()};
 
-const SPG=[['La tua azienda',[['az','building','Profilo azienda',()=>S.azienda||'Nome, partita IVA, sede e contatti'],['tm','users','Collaboratori',()=>{try{const w=SB.e2e.ws();return w.role==='collab'?'Lavori sul CRM di '+(w.name||'un titolare'):'Invita chi lavora con te'}catch(e){return ''}}]]],
- ['App',[['in','download','Installa l’app',()=>(typeof instLabel==='function'?instLabel():''),()=>isStandalone()],['lg','doc','Termini e informativa dell’app',()=>'Termini d’uso e privacy di KRANG CRM']]],
- ['Notifiche',[['nt','clock','Notifiche push',()=>(typeof pushLabel==='function'?pushLabel():'')]]],
- ['Comunicazione',[['em','Scrivi','Email',()=>S.replyTo||'Mittente, firma e contatto'],['wa','WhatsApp','WhatsApp',()=>'Messaggi rapidi e paese dei numeri'],['al','clip','Allegati e brochure',()=>'Listino e brochure per le risposte ai lead']]],
- ['Vendite',[['pr','doc','Preventivi',()=>'Validità '+S.qValid+' giorni e condizioni'],['ld','target','Lead',()=>'Pulizia automatica dei lead']]],
- ['Dati e privacy',[['sc','user','Accesso e sicurezza',()=>LOCK.on?'Biometria attiva':'Blocco non attivo'],['pv','shield','Privacy e conservazione',()=>'Durate di conservazione e revisione'],['vc','user','Rubrica: importa ed esporta',()=>'File contatti (.vcf)'],['dp','users','Anagrafiche duplicate',()=>'Trova e unisci le schede doppie'],['bk','download','Backup, accessi ed esempi',()=>'Esporta, importa, persone e dati di prova']]]];
-const SPN={};SPG.forEach(g=>g[1].forEach(r=>SPN[r[0]]=r[2]));
+const spRet=()=>{try{return clients.filter(c=>{try{return retention(c).expired||staleConsents(c).length}catch(e){return false}}).length}catch(e){return 0}};
+const SPG=[['Azienda',[['az','building','Profilo azienda',()=>S.azienda||'Da completare',()=>false,()=>!S.azienda],['tm','users','Collaboratori',()=>{try{const w=SB.e2e.ws();if(w.role==='collab')return 'Lavori sul CRM di '+(w.name||'un titolare')}catch(e){}return TEAMC&&TEAMC.length?TEAMC.length+(TEAMC.length===1?' collaboratore':' collaboratori'):'Invita chi lavora con te'}]]],
+ ['Vendite e comunicazione',[['pr','doc','Preventivi',()=>'Validità '+S.qValid+' giorni'],['ld','target','Lead',()=>'Pulizia automatica dei lead'],['al','clip','Allegati e brochure',()=>'Listino e brochure per i lead'],['em','Scrivi','Email',()=>S.replyTo||'Da configurare',()=>false,()=>!S.replyTo],['wa','WhatsApp','WhatsApp',()=>'Messaggi rapidi e prefisso'],['nt','clock','Notifiche push',()=>(typeof pushLabel==='function'?pushLabel():'')]]],
+ ['Dati e sicurezza',[['sc','user','Accesso e sicurezza',()=>LOCK.on?'Biometria attiva':'Blocco non attivo',()=>false,()=>!LOCK.on],['pv','shield','Privacy e conservazione',()=>{const n=spRet();return n?n+(n===1?' da rivedere':' da rivedere'):'In regola'},()=>false,()=>spRet()>0],['vc','user','Rubrica: importa ed esporta',()=>'File contatti (.vcf)'],['dp','users','Anagrafiche duplicate',()=>'Trova e unisci le schede doppie'],['bk','download','Backup ed esempi',()=>'Esporta, importa e dati di prova']]]];
+const SPX={in:['download','Installa l’app',()=>(typeof instLabel==='function'?instLabel():'')],lg:['doc','Termini e informativa dell’app',()=>'Termini d’uso e privacy di KRANG CRM']};
+const spAdd=(g,row,front)=>{const x=SPG.find(e=>e[0]===g);if(!x)return;front?x[1].unshift(row):x[1].push(row);SPN[row[0]]=row[2]};
+const SPN={};SPG.forEach(g=>g[1].forEach(r=>SPN[r[0]]=r[2]));Object.keys(SPX).forEach(k=>SPN[k]=SPX[k][1]);
 (()=>{const cl=document.querySelector('#mSet .sp[data-sp=cl]'),k=[...cl.children],bk=h('div','sp');bk.dataset.sp='bk';bk.hidden=true;k.slice(1).forEach(e=>bk.append(e));cl.after(bk)})();
 let spCur=null;
 $('lg_t').onclick=()=>termsDoc('termini.html','Termini d’uso');$('lg_p').onclick=()=>termsDoc('privacy.html','Informativa privacy dell’app');
@@ -9746,7 +9746,15 @@ setTimeout(()=>{try{infSync()}catch(e){}},3000);
 /* impostazioni che un collaboratore non vede: sono del titolare */
 const COLH=new Set(['em','wa','al','pr','ld','pv','bk','us']);
 const colRow=k=>{try{return SB.e2e.isCollab()&&COLH.has(k)}catch(e){return false}};
-function paintHub(){const H=$('stHub');H.textContent='';SPG.forEach(([t,rows])=>{rows=rows.filter(r=>{try{if(colRow(r[0]))return false;return !(r[4]&&r[4]())}catch(e){return true}});if(!rows.length)return;const g=h('div','shg'),l=h('div','sl');g.append(h('h3','',t),l);rows.forEach(([k,ic,nm,sm])=>{const b=h('button','shr');b.type='button';const i=h('span','ic');i.innerHTML=ICONS[ic]||'';const tx=h('div','tx');let sub='';try{sub=sm()}catch(e){}tx.append(h('b','',nm),h('span','',sub));const c=h('span','ch');c.innerHTML=ICONS.chevR;b.append(i,tx,c);b.onclick=()=>setSp(k);l.append(b)});H.append(g)})}
+function paintHub(){const H=$('stHub');H.textContent='';
+  const vis=r=>{try{if(colRow(r[0]))return false;return !(r[4]&&r[4]())}catch(e){return true}};
+  const mk=r=>{const[k,ic,nm,sm,,wf]=r;const b=h('button','shr');b.type='button';const i=h('span','ic');i.innerHTML=ICONS[ic]||'';const tx=h('div','tx');let sub='',w=false;try{sub=sm()}catch(e){}try{w=!!(wf&&wf())}catch(e){}tx.append(h('b','',nm),h('span','',sub));const c=h('span','ch');c.innerHTML=ICONS.chevR;b.append(i,tx);if(w){const d=h('span','wd');d.title='Da rivedere';d.setAttribute('aria-label','Da rivedere');b.append(d)}b.append(c);b.onclick=()=>setSp(k);b.dataset.q=nrm(nm+' '+sub);return b};
+  const sw=h('div','hsrch'),q=h('input');q.type='search';q.placeholder='Cerca nelle impostazioni';q.setAttribute('aria-label','Cerca nelle impostazioni');q.autocomplete='off';sw.append(q);H.append(sw);
+  const body=h('div','hbody');H.append(body);
+  const draw=()=>{body.textContent='';const t=nrm((q.value||'').trim());
+    SPG.forEach(([tt,rows])=>{rows=rows.filter(vis);if(t)rows=rows.filter(r=>{let sub='';try{sub=r[3]()}catch(e){}return nrm(r[2]+' '+sub+' '+tt).includes(t)});if(!rows.length)return;const g=h('div','shg'),l=h('div','sl');g.append(h('h3','',tt),l);rows.forEach(r=>l.append(mk(r)));body.append(g)});
+    if(!body.firstChild)body.append(h('p','hint','Nessuna impostazione trovata.'))};
+  q.oninput=draw;draw()}
 function setSp(k){try{laHide()}catch(e){}if(k==='in')try{instPaint()}catch(e){}if(k==='nt')try{ntPaint()}catch(e){}if(k==='pv')try{paintInf()}catch(e){}if(k==='vc'){try{vcReset();vcExPaint()}catch(e){}}if(k==='dp'){dpCur=null;try{dpPaint()}catch(e){}}spCur=k||null;document.querySelectorAll('#mSet .sp').forEach(e=>e.hidden=e.dataset.sp!==k);$('stHub').hidden=!!k;if(!k)paintHub();if(k==='sc')try{paintLock()}catch(e){}if(k==='tm')try{paintTeam()}catch(e){}if(k==='az')try{lockAz()}catch(e){}$('stTitle').textContent=k?SPN[k]:'Impostazioni';$('stBack').setAttribute('aria-label',k?'Indietro':'Chiudi');const sh=$('mSet');if(sh)sh.scrollTop=0}
 
 document.querySelectorAll('#tabs [data-i=inbox]').forEach(e=>e.innerHTML=ICONS.inbox);
@@ -10718,7 +10726,7 @@ function openHelp(){const M=$('mWel'),B=$('wBody');B.textContent='';M.hidden=fal
   const x=h('button','btn lbl');x.type='button';x.innerHTML=ICONS.x+'<span>Chiudi</span>';x.onclick=()=>{M.hidden=true};B.append(x)}
 function openAsk(){if(!WF.askSeen){WF.askSeen=true;saveS();try{paintWel()}catch(e){}}if(window.ASK){ASK.open();return}const s=document.createElement('script');s.src='assistente.js?v=1.35.0';s.onload=()=>ASK.open();s.onerror=()=>toast('Assistente non disponibile senza connessione. Riprova.');document.head.append(s)}
 /* configurazione guidata a schermo intero (setup.js, caricato su richiesta) */
-function openCfg(at){const go=()=>CFG.open(at);if(window.CFG){go();return}const s=document.createElement('script');s.src='setup.js?v=1.80.10';s.onload=go;s.onerror=()=>{toast('Configurazione guidata non disponibile senza connessione. Riprova.');openWel()};document.head.append(s)}
+function openCfg(at){const go=()=>CFG.open(at);if(window.CFG){go();return}const s=document.createElement('script');s.src='setup.js?v=1.80.11';s.onload=go;s.onerror=()=>{toast('Configurazione guidata non disponibile senza connessione. Riprova.');openWel()};document.head.append(s)}
 function closeWel(){$('mWel').hidden=true;try{paintWel()}catch(e){}}
 $('mWel').addEventListener('click',e=>{if(e.target===$('mWel'))closeWel()});
 function openWel(view){const M=$('mWel'),B=$('wBody');B.textContent='';M.hidden=false;
@@ -11010,7 +11018,7 @@ const SB=(()=>{
   window.paintE2=()=>{const r=SB.e2e.state()==='ready';ce.textContent=r?'Cifratura end-to-end attiva: i dati vengono cifrati su questo dispositivo con la tua password prima di andare nel cloud. Se la reimposti da un dispositivo nuovo ti serve la chiave di recupero.':'Cifratura non attiva su questo dispositivo: la sincronizzazione col cloud è in pausa. Esci e accedi di nuovo con la tua password per attivarla.';b1.hidden=true;b2.hidden=!r;b3.hidden=r};
   f1.append(h('label','','Account'),em,st,ce,b3,b1,b2,bl,ll,bx,bo,bd,nt);pg.append(f1);
   document.querySelector('#mSet .sp[data-sp=cl]').after(pg);
-  SPG[0][1].push(['ac','user','Account',()=>SB.email()||'Non connesso']);SPN.ac='Account';
+  spAdd('Dati e sicurezza',['ac','user','Account',()=>SB.email()||'Non connesso',()=>false,()=>!SB.email()],true);
   /* pagina Utilizzo: quanto spazio sta usando l'utente e quanto ha a disposizione */
   const up=h('div','sp');up.dataset.sp='us';up.hidden=true;const uf=h('div','f');const ub=h('div');ub.style.cssText='display:grid;gap:14px;margin-top:8px';
   const fmt=n=>n>=1048576?(n/1048576).toFixed(n>=104857600?0:1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
@@ -11019,7 +11027,7 @@ const SB=(()=>{
     ub.append(bar('Dati (clienti, lead, preventivi…)',fmt(r.data_bytes)+' di '+fmt(r.data_max),r.data_bytes,r.data_max),bar('Foto e allegati',fmt(r.files_bytes)+' di '+fmt(r.files_max)+' · '+r.files+' file',r.files_bytes,r.files_max),bar('Elementi salvati',r.rows+' di '+r.rows_max,r.rows,r.rows_max));
     ub.append(h('div','hint','Sono i limiti del tuo account nel cloud. Quando ti avvicini al limite, elimina ciò che non ti serve più: lo spazio si libera subito.'))}catch(e){ub.textContent='';ub.append(h('div','hint',e&&e.code==='offline'?'Non disponibile senza connessione.':'Dati di utilizzo non disponibili: accedi e riprova.'))}};
   uf.append(h('label','','Utilizzo'),ub);up.append(uf);pg.after(up);
-  SPG[0][1].push(['us','chart','Utilizzo',()=>'Spazio usato e disponibile']);SPN.us='Utilizzo';
+  spAdd('Dati e sicurezza',['us','chart','Utilizzo',()=>'Spazio usato e disponibile']);
   /* pagina Aspetto: modelli di colore */
   const tpg=h('div','sp');tpg.dataset.sp='tp';tpg.hidden=true;const tf=h('div','f');const tl=h('div');tl.style.cssText='display:grid;gap:12px;margin-top:8px';
   const TPL=[['','Standard','Menta e lilla, evidenziature lilla, segue il tema chiaro o scuro del telefono.',['#f3f6fb','#fff','#a6dcc8','#d9d1f3']],['arancio','Classico arancio','Sempre chiaro, con i colori del logo in versione pastello: arancio, azzurro, ciano e viola su fondo bianco.',['#f8fbff','#ffcf9e','#bfe0f8','#dccfff']],['notte','Notte','Blu del logo con evidenziature ciano, sempre scuro.',['#001330','#0a2a52','#4fc3ff','#4fc3ff']],['neon','Neon','Blu notte con aloni di luce e pulsanti arancioni del logo, sempre scuro.',['#001330','#0a2a52','#ffa24d','#ffa24d']],['giorno','Giorno','Azzurro del logo, sempre chiaro.',['#eef4fb','#fff','#4fc3ff','#aadcff']]];
@@ -11046,7 +11054,7 @@ const SB=(()=>{
     b.onclick=()=>setLay(t[0]);layL.append(b)});layL.append(h('div','hint','La scelta vale solo su questo dispositivo. Puoi tornare alla disposizione classica quando vuoi.'))};
   layF.append(h('label','','Disposizione'),layL);paintLay();
   tf.append(h('label','','Colori'),tl);tpg.append(layF,tf);up.after(tpg);paintTp();
-  SPG[0][1].push(['tp','layers','Aspetto','Colori e disposizione']);SPN.tp='Aspetto';
+  spAdd('Azienda',['tp','layers','Aspetto',()=>{try{const t=TPL.find(x=>x[0]===curTpl());return t?t[1]:'Standard'}catch(e){return 'Colori e disposizione'}}]);
   const em0=setSp;setSp=function(k){if(k==='us')paintUs();if(k==='ac'){em.textContent='Connesso come '+(SB.email()||'—');try{paintE2()}catch(e){}}return em0.apply(this,arguments)};
   {const _s=setSp;setSp=function(k){if(k&&colRow(k))return;const r=_s.apply(this,arguments);if(k==='ac'){let c=false;try{c=SB.e2e.isCollab()}catch(e){}if(c)document.querySelectorAll('#mSet .sp[data-sp=ac] button,#mSet .sp[data-sp=ac] .hint').forEach(e=>{if(e.tagName==='BUTTON'&&/Nuova chiave|Elimina il mio account/.test(e.textContent))e.hidden=true;if(e.tagName!=='BUTTON'&&/Eliminando l’account/.test(e.textContent))e.textContent='I dati sono quelli del CRM del titolare: restano nel suo account. Uscendo, vengono rimossi solo da questo dispositivo. Per cancellare il tuo accesso chiedi al titolare.'})}return r}}
   bo.onclick=()=>askConfirm('Uscire da questo dispositivo? I dati vengono rimossi da qui ma restano nel tuo account.','user','Esci',async()=>{try{await Promise.all(Object.keys(CSPEC).map(k=>cloudFlush(k)))}catch(e){}cloudStop();await SB.logout();SB.wipe();SB.forget();location.reload()});
@@ -11225,6 +11233,7 @@ window.RELEASES=[{major:1,titolo:'Versione 1',intro:'Dalla prima pubblicazione (
 ['1.75.4','L’informativa privacy ha lo stesso testo per email e WhatsApp (completa, con consensi e firma). Anche la copia dei consensi firmati si invia da un solo tasto che chiede se usare email o WhatsApp, con lo stesso testo per i due canali.'],
 ['1.75.5','Consensi e firma: la raccolta si conclude con l’invio della copia al cliente (email, WhatsApp o PDF consegnato). Al posto di «Più tardi» c’è «Annulla», che rimette tutto com’era prima. Una firma raccolta non si può più rimuovere: si può solo rifarla.'],
 ['1.75.6','Invio della copia ai clienti e dell’informativa: l’invio si considera concluso solo quando lo confermi. Email: tocchi «Segna come inviata»; WhatsApp e PDF: rispondi alla domanda «Hai inviato…?» che compare dopo. In una raccolta consensi e firma, Annulla (anche dalla bozza email, con conferma) rimette tutto com’era.'],
+['1.80.11','Altro e Impostazioni riordinati: in Altro tessere a gruppi (Lavoro, Azienda, Aiuto e informazioni) con scheda account; in Impostazioni voci raggruppate per tema, ricerca e pallino arancione dove c’è qualcosa da rivedere.'],
 ['1.80.10','Corretti i task «undefined»: il Registro attività e i task condividevano la stessa raccolta cloud e le voci del registro comparivano tra i task. Ora ognuno legge solo le proprie voci.'],
 ['1.80.9','La voce attiva dei selettori (fase, filtri, chip) ora è più grande delle altre, con un alone arancione, e non sembra più rimpicciolita.'],
 ['1.80.8','Selettori più chiari: nella fase dell’opportunità, nei filtri e nei chip le voci non attive sono tutte azzurre e quella attiva è arancione con il bordo scuro. Prima la fase selezionata non si distingueva.'],
@@ -12224,10 +12233,18 @@ function openReg(){const {sh,w}=tkShell('regSh','Registro attività');const E=re
 window.openReg=openReg;
 window.paintMore=function(){const w=$('moreView');if(!w)return;w.textContent='';
   let nt=0;try{nt=tasks.filter(x=>x&&x.stato!=='fatta').length}catch(e){}
-  const item=(ic,t,sub,m,beta)=>{const r=h('button','qrow');r.type='button';const th=h('div','pth');th.innerHTML=ICONS[ic]||'';const tx=h('div','tx'),b=h('b','',t);if(beta){const bt=h('span','beta','Beta');b.append(bt)}tx.append(b,h('span','',sub));const cv=h('span','chv');cv.innerHTML=ICONS.chevR;r.append(th,tx,cv);r.onclick=()=>{const x=document.querySelector('#appMenu [data-m='+m+']');if(x)x.click()};return r};
-  const c1=h('div','mcard');c1.append(item('check','Task',nt?nt+(nt===1?' aperta':' aperte'):'Nessuna aperta','tk'),item('box','Prodotti','Catalogo, listini e magazzino','prod'),item('analytics','Statistiche','Andamento delle vendite','an',1),item('mega','Marketing','Messaggi a gruppi di clienti','mkt',1));
-  const c2=h('div','mcard');c2.append(item('gear','Impostazioni','Azienda, notifiche push, privacy, backup','set'),item('help','Aiuto e primi passi','Guida e assistente','help'),item('info','Info','Versione e novità','info'));{const rg=h('button','qrow');rg.type='button';const th=h('div','pth');th.innerHTML=ICONS.clock||ICONS.check||'';const tx=h('div','tx');tx.append(h('b','','Registro attività'),h('span','','Chi ha fatto cosa e quando'));const cv=h('span','chv');cv.innerHTML=ICONS.chevR;rg.append(th,tx,cv);rg.onclick=openReg;c2.prepend(rg)}
-  w.append(c1,c2)};
+  const go=m=>()=>{const x=document.querySelector('#appMenu [data-m='+m+']');if(x)x.click()};
+  const tile=(ic,t,sub,fn,beta)=>{const r=h('button','mtile');r.type='button';const th=h('div','pth');th.innerHTML=ICONS[ic]||'';const b=h('b','',t);if(beta)b.append(h('span','beta','Beta'));r.append(th,b,h('span','',sub));r.onclick=fn;return r};
+  const grp=(t,items)=>{const g=h('div','mgrp');g.append(h('h3','',t));const gr=h('div','mgrid');items.forEach(i=>gr.append(i));g.append(gr);return g};
+  let acc='',wn=0;try{acc=(S.azienda||'').trim()}catch(e){}try{wn=spRet()}catch(e){}
+  const ac=h('button','macc');ac.type='button';const av=h('span','mav');av.textContent=(acc||'K').charAt(0).toUpperCase();const at=h('div','tx');at.append(h('b','',acc||'Il tuo profilo'),h('span','',wn?wn+' da rivedere nelle impostazioni':'Impostazioni e account'));const cv=h('span','chv');cv.innerHTML=ICONS.chevR;ac.append(av,at,cv);ac.onclick=go('set');
+  const sub=h('div','mgrp');sub.hidden=true;
+  const help=()=>{w.querySelectorAll('.mgrp,.macc').forEach(e=>e.hidden=true);sub.hidden=false;sub.textContent='';const bk=h('button','btn lbl');bk.type='button';bk.textContent='← Indietro';bk.onclick=()=>paintMore();sub.append(bk,h('h3','','Aiuto e informazioni'));const gr=h('div','mgrid');
+    gr.append(tile('help','Aiuto e primi passi','Guida e assistente',go('help')),tile('info','Info','Versione e novità',go('info')),tile('download','Installa l’app','Sul telefono o sul computer',()=>{openSettings();setSp('in')}),tile('doc','Termini e informativa','Documenti dell’app',()=>{openSettings();setSp('lg')}));sub.append(gr)};
+  w.append(ac,
+    grp('Lavoro',[tile('check','Task',nt?nt+(nt===1?' aperta':' aperte'):'Nessuna aperta',go('tk')),tile('box','Prodotti','Catalogo e magazzino',go('prod')),tile('analytics','Statistiche','Andamento vendite',go('an'),1),tile('mega','Marketing','Messaggi ai clienti',go('mkt'),1)]),
+    grp('Azienda',[tile('gear','Impostazioni','Azienda, privacy, backup',go('set')),tile('clock','Registro attività','Chi ha fatto cosa',()=>openReg())]),
+    grp('Aiuto e informazioni',[tile('help','Aiuto e informazioni','Guida, info, installazione',help)]),sub)};
 
 /* schede a scorrimento: la voce corrente resta al centro della barra (cliente, lead, opportunità) */
 (function(){const mid=bar=>{const b=bar.querySelector('button.on');if(!b||bar.scrollWidth<=bar.clientWidth+2)return;const r=bar.getBoundingClientRect(),q=b.getBoundingClientRect(),x=bar.scrollLeft+(q.left-r.left)-(r.width-q.width)/2;try{bar.scrollTo({left:Math.max(0,x),behavior:'smooth'})}catch(e){bar.scrollLeft=Math.max(0,x)}};
