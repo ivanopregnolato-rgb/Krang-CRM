@@ -636,6 +636,7 @@ function stampNew(r){if(r&&!r.cre){r.cre=new Date().toISOString();r.creU=whoU();
 /* ultimo aggiornamento: mod (ISO) e modU; si aggiorna al salvataggio se il contenuto del record è cambiato */
 /* Diario delle modifiche: ogni creazione, modifica (con campi e valori) ed eliminazione viene registrata con chi e quando; si sincronizza con gli altri dispositivi come una raccolta a parte */
 const AKEY='crm-alog-v1',ALMAX=2500,ALDAYS=400;let alog=[];try{alog=JSON.parse(localStorage.getItem(AKEY)||'[]')}catch(e){alog=[]}
+try{alog=alog.filter(e=>e&&e.a!==undefined&&e.t!==undefined&&e.titolo===undefined)}catch(e){}
 const NM={},ALK={c:'cl',o:'op',p:'pr',l:'ld',m:'mv',t:'tk'},ALSKIP=new Set(['foto','allegati','privacy','firma','sign','sig','token','tok','richieste','fh','storia','pdf','_lite','ass_n']);
 const ALL={nome:'Nome',cognome:'Cognome',azienda:'Azienda',email:'Email',tel:'Telefono',cell:'Cellulare',stato:'Stato',note:'Note',ass:'Assegnato a',ato:'Assegnato a',fase:'Fase',valore:'Valore',prob:'Probabilità',titolo:'Titolo',fonte:'Fonte',prezzo:'Prezzo',um:'Unità',iva:'IVA',indirizzo:'Indirizzo',citta:'Città',cap:'CAP',piva:'Partita IVA',cf:'Codice fiscale',tipo:'Tipo',fav:'Preferito',scad:'Scadenza',data:'Data',chiusa:'Chiusura',sku:'Codice',giacenza:'Giacenza',minimo:'Scorta minima',descr:'Descrizione',cat:'Categoria',prodotti:'Righe',tags:'Etichette',clienteId:'Cliente'};
 const alName=(k,r)=>{try{return k==='c'?fullName(r):k==='l'?lName(r):k==='o'||k==='t'?(r.titolo||''):k==='p'?(r.nome||''):k==='m'?'Movimento di magazzino':''}catch(e){return ''}};
@@ -9804,7 +9805,7 @@ const CSPEC={
  pr:{col:'prodotti',arr:()=>prods,set:v=>{prods=v},save:()=>{try{localStorage.setItem(PKEY,JSON.stringify(prods))}catch(e){}},heavy:{foto:''},after:()=>{try{renderP()}catch(e){}}},
  mv:{col:'movimenti',arr:()=>movs,set:v=>{movs=v},save:()=>{try{localStorage.setItem(MKEY,JSON.stringify(movs))}catch(e){}},heavy:{},after:()=>{try{renderP()}catch(e){}}},
  ld:{col:'lead',arr:()=>leads,set:v=>{leads=v},save:()=>{try{localStorage.setItem(LKEY,JSON.stringify(leads))}catch(e){}},heavy:{},after:()=>{try{renderL()}catch(e){}}},
- al:{col:'attivita',arr:()=>alog,set:v=>{alog=v.sort((a,b)=>a.t-b.t)},save:()=>{try{localStorage.setItem(AKEY,JSON.stringify(alog))}catch(e){}},heavy:{},after:()=>{}}};
+ al:{col:'attivita',ok:r=>r.a!==undefined&&r.t!==undefined&&r.titolo===undefined,arr:()=>alog,set:v=>{alog=v.sort((a,b)=>a.t-b.t)},save:()=>{try{localStorage.setItem(AKEY,JSON.stringify(alog))}catch(e){}},heavy:{},after:()=>{}}};
 function cloudClean(r,sp){let c=JSON.parse(JSON.stringify(r));if(JSON.stringify(Object.assign({},c,{foto:''})).length>240000){Object.keys(sp.heavy).forEach(k=>{c[k]=sp.heavy[k]});c._lite=1}return canon(c)}
 const canon=o=>Array.isArray(o)?o.map(canon):o&&typeof o==='object'?Object.keys(o).sort().reduce((a,k)=>(a[k]=canon(o[k]),a),{}):o;
 function cloudPush(key){if(CLOUD.on&&!CLOUD.applying)try{clearTimeout(cloudPush.pt);cloudPush.pt=setTimeout(()=>{try{offPill.probe&&offPill.probe()}catch(e){}},1800)}catch(e){}if(!CLOUD.on||!CLOUD.db||!CLOUD.canW||CLOUD.applying)return;clearTimeout(CLOUD.t[key]);CLOUD.t[key]=setTimeout(()=>cloudFlush(key),1200)}
@@ -9892,6 +9893,7 @@ function cloudPull(key,snap){const sp=CSPEC[key],sy=CLOUD.sync[key]||(CLOUD.sync
   try{snap.docChanges().forEach(c=>{const id=c.doc.id;
     if(c.type==='removed'){delete sy[id];try{delete MODS[MK[key]+id]}catch(e){}if(SC.H[key])delete SC.H[key][id];if(idx.has(id)){arr=arr.filter(r=>String(r.id)!==id);idx.clear();arr.forEach((r,i)=>idx.set(String(r.id),i));ch=true}return}
     const d=Object.assign({},c.doc.data());delete d._u;delete d._by;const hh=hs(JSON.stringify(canon(d))),lite=d._lite;delete d._lite;
+    if(sp.ok&&!sp.ok(d))return;   /* «attivita» è condivisa da task e Registro: ognuno prende solo le sue voci */
     if(SC.on()&&SC.H[key]){if(!scVis(key,d,scArg(key))){SC.H[key][id]=d;delete sy[id];if(idx.has(id)){arr=arr.filter(r=>String(r.id)!==id);idx.clear();arr.forEach((r,i)=>idx.set(String(r.id),i));ch=true}return}delete SC.H[key][id]}
     const i=idx.get(id),cur=i===undefined?null:arr[i];
     if(cur){const curH=hs(JSON.stringify(cloudClean(cur,sp)));if(curH===hh){sy[id]=hh;return}
@@ -10716,7 +10718,7 @@ function openHelp(){const M=$('mWel'),B=$('wBody');B.textContent='';M.hidden=fal
   const x=h('button','btn lbl');x.type='button';x.innerHTML=ICONS.x+'<span>Chiudi</span>';x.onclick=()=>{M.hidden=true};B.append(x)}
 function openAsk(){if(!WF.askSeen){WF.askSeen=true;saveS();try{paintWel()}catch(e){}}if(window.ASK){ASK.open();return}const s=document.createElement('script');s.src='assistente.js?v=1.35.0';s.onload=()=>ASK.open();s.onerror=()=>toast('Assistente non disponibile senza connessione. Riprova.');document.head.append(s)}
 /* configurazione guidata a schermo intero (setup.js, caricato su richiesta) */
-function openCfg(at){const go=()=>CFG.open(at);if(window.CFG){go();return}const s=document.createElement('script');s.src='setup.js?v=1.80.9';s.onload=go;s.onerror=()=>{toast('Configurazione guidata non disponibile senza connessione. Riprova.');openWel()};document.head.append(s)}
+function openCfg(at){const go=()=>CFG.open(at);if(window.CFG){go();return}const s=document.createElement('script');s.src='setup.js?v=1.80.10';s.onload=go;s.onerror=()=>{toast('Configurazione guidata non disponibile senza connessione. Riprova.');openWel()};document.head.append(s)}
 function closeWel(){$('mWel').hidden=true;try{paintWel()}catch(e){}}
 $('mWel').addEventListener('click',e=>{if(e.target===$('mWel'))closeWel()});
 function openWel(view){const M=$('mWel'),B=$('wBody');B.textContent='';M.hidden=false;
@@ -11223,6 +11225,7 @@ window.RELEASES=[{major:1,titolo:'Versione 1',intro:'Dalla prima pubblicazione (
 ['1.75.4','L’informativa privacy ha lo stesso testo per email e WhatsApp (completa, con consensi e firma). Anche la copia dei consensi firmati si invia da un solo tasto che chiede se usare email o WhatsApp, con lo stesso testo per i due canali.'],
 ['1.75.5','Consensi e firma: la raccolta si conclude con l’invio della copia al cliente (email, WhatsApp o PDF consegnato). Al posto di «Più tardi» c’è «Annulla», che rimette tutto com’era prima. Una firma raccolta non si può più rimuovere: si può solo rifarla.'],
 ['1.75.6','Invio della copia ai clienti e dell’informativa: l’invio si considera concluso solo quando lo confermi. Email: tocchi «Segna come inviata»; WhatsApp e PDF: rispondi alla domanda «Hai inviato…?» che compare dopo. In una raccolta consensi e firma, Annulla (anche dalla bozza email, con conferma) rimette tutto com’era.'],
+['1.80.10','Corretti i task «undefined»: il Registro attività e i task condividevano la stessa raccolta cloud e le voci del registro comparivano tra i task. Ora ognuno legge solo le proprie voci.'],
 ['1.80.9','La voce attiva dei selettori (fase, filtri, chip) ora è più grande delle altre, con un alone arancione, e non sembra più rimpicciolita.'],
 ['1.80.8','Selettori più chiari: nella fase dell’opportunità, nei filtri e nei chip le voci non attive sono tutte azzurre e quella attiva è arancione con il bordo scuro. Prima la fase selezionata non si distingueva.'],
 ['1.80.7','Grafica più uniforme: le voci selezionate dei filtri hanno un solo aspetto (riempimento col colore dell’aspetto e testo scuro), i titoli di Task e Impostazioni hanno la stessa misura delle altre pagine. L’Assistente ora sa dove si trovano le sezioni dell’app («Dove trovo…»).'],
@@ -11908,8 +11911,9 @@ $('vc_file').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.targ
 /* ===== Attività (task): cose da fare con scadenza, collegate a cliente, lead o opportunità ===== */
 const TKEY='crm-task-v1';
 let tasks=[];try{tasks=JSON.parse(localStorage.getItem(TKEY)||'[]')}catch(e){}
+try{const n0=tasks.length;tasks=tasks.filter(t=>t&&typeof t.titolo==='string');if(tasks.length!==n0)localStorage.setItem(TKEY,JSON.stringify(tasks))}catch(e){}
 function persistT(){try{stampMods(tasks,'t')}catch(e){}try{localStorage.setItem(TKEY,JSON.stringify(tasks))}catch(e){toast('Spazio pieno: impossibile salvare i task.')}try{cloudPush('tk')}catch(e){}try{dPush()}catch(e){}try{remSoon()}catch(e){}}
-CSPEC.tk={col:'attivita',arr:()=>tasks,set:v=>{tasks=v},save:()=>{try{localStorage.setItem(TKEY,JSON.stringify(tasks))}catch(e){}},heavy:{},after:()=>{try{remSoon()}catch(e){}try{renderH()}catch(e){}try{tkPaintClient()}catch(e){}try{if($('tkList')&&!$('tkList').hidden)tkListPaint()}catch(e){}}};
+CSPEC.tk={col:'attivita',ok:r=>typeof r.titolo==='string',arr:()=>tasks,set:v=>{tasks=v},save:()=>{try{localStorage.setItem(TKEY,JSON.stringify(tasks))}catch(e){}},heavy:{},after:()=>{try{remSoon()}catch(e){}try{renderH()}catch(e){}try{tkPaintClient()}catch(e){}try{if($('tkList')&&!$('tkList').hidden)tkListPaint()}catch(e){}}};
 try{tasks.forEach(t=>{if(t&&t.id!=null)MODS['t'+t.id]=modSig(t)})}catch(e){}
 const tkRef=t=>{const r=t&&t.rif;if(!r)return null;
   if(r.tipo==='cliente'){const c=clients.find(x=>x.id===r.id);return c?{nome:fullName(c),go:()=>openSheet(c)}:null}
