@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://accounts.google.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https: data:; frame-src https://maps.google.com https://www.google.com https://accounts.google.com https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'none'; worker-src 'self' blob:; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <!-- © 2026 Ivano Pregnolato. Tutti i diritti riservati. Vietata la copia o la redistribuzione senza consenso scritto. -->
-<script src="boot.js?v=1.80.10"></script>
+<script src="boot.js?v=1.80.11"></script>
 <meta name="theme-color" content="#a6dcc8"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="KRANG CRM"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="kcrm-180.png"><meta name="app-version" content="1.80.9|2026-11-15"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>KRANG CRM</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -753,6 +753,20 @@ select{font-size:inherit}
 
 /* all'avvio l'app resta nascosta finche' lo script non ha disegnato la prima schermata (evita il lampo del tasto + arancione) */
 html:not(.rdy) .app{visibility:hidden}
+/* 1.80.10 Altro a tessere e ricerca nelle impostazioni */
+[data-lay="b"] #moreView .mgrp>h3{margin:0 0 8px 4px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700}
+[data-lay="b"] #moreView .mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+[data-lay="b"] #moreView .mtile{display:grid;gap:4px;justify-items:start;text-align:left;min-width:0;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:inherit;font:inherit;min-height:104px;align-content:start}
+[data-lay="b"] #moreView .mtile b{font-size:15px}
+[data-lay="b"] #moreView .mtile>span{font-size:12.5px;color:var(--muted)}
+[data-lay="b"] #moreView .mtile .pth{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;margin-bottom:4px}
+[data-lay="b"] #moreView .mtile .beta{display:inline!important;margin-left:6px;background:#ffe0bf;color:#1d1b3f!important;padding:1px 8px;border-radius:999px;font-size:11px}
+[data-lay="b"] #moreView .macc{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:inherit;font:inherit;min-height:68px}
+[data-lay="b"] #moreView .macc .tx{flex:1;min-width:0;display:grid}
+[data-lay="b"] #moreView .macc .tx span{font-size:12.5px;color:var(--muted)}
+[data-lay="b"] #moreView .mav{width:40px;height:40px;border-radius:50%;background:#ffa24d;color:#1d1b3f;display:grid;place-items:center;font-weight:800}
+#stHub .hsrch{margin:0 0 12px}#stHub .hsrch input{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line);padding:0 14px;background:var(--surface);color:inherit;font:inherit}
+#stHub .shr .wd{width:10px;height:10px;border-radius:50%;background:#ffa24d;flex:none;margin-right:6px}
 </style>
 <style>#mCompose .box{max-height:calc(100dvh - 40px);overflow-y:auto;padding-bottom:0}#mCompose .mc-acts{position:sticky;bottom:0;z-index:2;display:grid;gap:8px;background:var(--surface);padding:12px 0 20px;margin-top:6px;border-top:1px solid var(--line)}#mCompose .mc-acts .two{grid-template-columns:1.4fr 1fr}#mCompose .mc-acts .btn{padding-inline:10px;font-size:14px;white-space:nowrap}</style>
 </head>
@@ -1300,6 +1314,6 @@ html:not(.rdy) .app{visibility:hidden}
 </div>
   <div class="btns"><button class="btn d" id="oDel" type="button" hidden style="flex:1 1 0;min-width:0;padding:0" aria-label="Elimina opportunità" title="Elimina opportunità"><span data-i="trash"></span></button><button class="btn p" id="oSave" type="button" style="flex:9 1 0" aria-label="Salva opportunità" title="Salva opportunità"><span data-i="check"></span></button></div>
 </div></div>
-<script src="app.js?v=1.80.10"></script>
+<script src="app.js?v=1.80.11"></script>
 </body>
 </html>
